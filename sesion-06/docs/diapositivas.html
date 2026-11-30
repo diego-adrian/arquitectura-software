@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sesión 6 · Arquitectura hexagonal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Diapositivas de la sesión. Lienzo fijo de 1600×900 que se escala a la ventana; mismos tokens que guias/assets/guia.css. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --sunk:#E8ECF0; --ink:#14202B; --muted:#56636F; --line:#D5DCE3;
+  --a:#0E6A86; --a-soft:#DCEEF4; --b:#A84D1A; --b-soft:#F6E7DD;
+  --ok:#2A7A4B; --ok-soft:#DFF1E6; --warn:#9A6A12; --warn-soft:#F7EDD6; --bad:#BC322B; --bad-soft:#F8E0DE;
+  --stage:#DDE3E9;
+  --f-body:sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-weight:300;overflow:hidden}
+b,strong{font-weight:500}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.08em .32em;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+
+.deck{position:fixed;inset:0}
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  transform:scale(var(--s,1));background:var(--bg);display:none;flex-direction:column;
+  padding:44px 72px 34px;gap:22px;overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.18)}
+.slide.activa{display:flex}
+
+/* barra superior y pie */
+.barra{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:15px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.barra .marca{display:flex;gap:14px;align-items:center}
+.barra .punto{width:10px;height:10px;border-radius:50%;background:var(--a)}
+.pie{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:30px;
+  border-top:1px solid var(--line);padding-top:16px;font-size:20px;color:var(--muted)}
+.pie .idea{color:var(--ink);font-weight:400}
+.pie .idea::before{content:"→ ";color:var(--a);font-family:var(--f-mono)}
+.pie .num{font-family:var(--f-mono);font-size:15px;white-space:nowrap}
+.pie .sello{color:var(--a);letter-spacing:.08em;margin-right:18px;padding-right:18px;border-right:1px solid var(--line)}
+
+/* portada */
+.portada{justify-content:flex-start}
+.portada .cuerpo{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:64px;align-items:center}
+.portada h1{font-size:88px;line-height:1.02;font-weight:700;margin:14px 0 26px;letter-spacing:-.015em;text-wrap:balance}
+.portada .lede{font-size:28px;line-height:1.45;color:var(--muted);max-width:30ch}
+.portada .ses{font-family:var(--f-mono);font-size:20px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px 34px;display:flex;flex-direction:column;gap:6px}
+.agenda h2{font-family:var(--f-mono);font-size:15px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.agenda .item{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.agenda .item:first-of-type{border-top:0}
+.agenda .n{font-family:var(--f-mono);font-size:22px;color:var(--a)}
+.agenda .t{font-size:27px;font-weight:600;line-height:1.2}
+.agenda .s{display:block;font-size:18px;font-weight:300;color:var(--muted);margin-top:2px}
+.ficha{display:flex;gap:0;margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-width:820px}
+.ficha div{flex:1;padding:14px 18px;border-left:1px solid var(--line)}
+.ficha div:first-child{border-left:0}
+.ficha dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ficha dd{margin:4px 0 0;font-size:20px;font-weight:400}
+
+/* concepto: los tamaños de texto se multiplican por --k, que el script baja si el contenido no cabe */
+.slide{--k:1}
+.titular{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.titular h1{font-size:calc(68px*var(--k));font-weight:700;line-height:1;margin:0;letter-spacing:-.015em}
+.titular .exp{font-size:calc(26px*var(--k));color:var(--muted);margin-top:10px}
+.titular .exp b{color:var(--ink)}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.chip{font-family:var(--f-mono);font-size:15px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.chip.tipo{background:var(--a-soft);color:var(--a);border-color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.chip.origen{font-size:17px}
+
+.cuerpo{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.cuerpo.solo{grid-template-columns:1fr}
+.col{display:flex;flex-direction:column;gap:16px}
+.defin{margin:0;font-size:calc(28px*var(--k));line-height:1.4;font-weight:300}
+.defin b{font-weight:500}
+.cita{margin:0;border-left:4px solid var(--a);padding:2px 0 2px 22px;font-size:calc(21px*var(--k));line-height:1.45;font-style:italic}
+.cita footer{font-style:normal;font-family:var(--f-mono);font-size:calc(14px*var(--k));color:var(--muted);margin-top:8px;letter-spacing:.03em}
+
+.piezas{display:grid;gap:8px}
+.pieza{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:calc(18.5px*var(--k));line-height:1.32}
+.pieza .k{font-family:var(--f-mono);font-size:1.25em;font-weight:500;color:var(--a);margin-right:8px}
+.pieza .h{font-weight:500}
+.pieza .x{display:block;color:var(--muted);margin-top:2px}
+
+.datos{display:grid;gap:12px;margin:0}
+.dato{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 16px;font-size:calc(18.5px*var(--k));line-height:1.42}
+.dato dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--a);margin-bottom:6px}
+.dato dd{margin:0}
+.dato.no{border-top-color:var(--b)}
+.dato.no dt{color:var(--b)}
+
+.cupo{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;background:var(--a-soft);border-radius:12px;padding:14px 22px;font-size:calc(19.5px*var(--k));line-height:1.45}
+.cupo .et{font-family:var(--f-mono);font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--a);padding-top:5px;white-space:nowrap}
+
+/* diapositivas libres (diapositivas-cupo.html): diagramas SVG que heredan los tokens, paneles, tablas y código */
+.lienzo{flex:1;min-height:0;display:grid;gap:28px}
+.lienzo svg{width:100%;height:100%;display:block;overflow:visible}
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:19px;font-weight:400}
+.dg .tt{font-size:22px;font-weight:600}
+.dg .tg{font-size:30px;font-weight:700}
+.dg .tm{fill:var(--muted);font-size:15.5px;font-weight:300}
+.dg .tc{font-family:var(--f-mono);font-size:14px;fill:var(--muted)}
+.dg .tc.a{fill:var(--a)}
+.dg .tc.b{fill:var(--b)}
+.dg .caja{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg .acento{fill:var(--a-soft);stroke:var(--a);stroke-width:2}
+.dg .ext{fill:var(--sunk);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:6 5}
+.dg .naranja{fill:var(--b-soft);stroke:var(--b);stroke-width:1.5}
+.dg .ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2}
+.dg .linea{stroke:var(--muted);stroke-width:1.6;fill:none}
+.dg .flecha{stroke:var(--muted);stroke-width:1.8;fill:none}
+.dg .flecha.a{stroke:var(--a)}
+.dg .flecha.b{stroke:var(--b)}
+.dg .punta{fill:var(--muted)} .dg .punta.a{fill:var(--a)} .dg .punta.b{fill:var(--b)}
+.dg .barra-dato{fill:var(--a)}
+.dg .barra-dato:hover{opacity:.8}
+.dg .eje{stroke:var(--line);stroke-width:1.5}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-size:calc(17px*var(--k));line-height:1.42}
+.panel h3,.lienzo h3{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--a);margin:0}
+.panel p{margin:0}
+.filas{display:flex;flex-direction:column}
+.fila{display:grid;grid-template-columns:var(--cols,1fr 2fr);gap:14px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.fila:first-child{border-top:0}
+.fila .m{color:var(--muted)}
+.fila>code{justify-self:start}
+.pasos{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.paso{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--k));line-height:1.38}
+.paso .n{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.paso .h{font-size:calc(19px*var(--k));font-weight:600}
+.paso code{font-size:.78em}
+.reglas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.regla{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:calc(16.5px*var(--k));line-height:1.38;display:flex;flex-direction:column;gap:4px}
+.regla .h{font-weight:600;font-size:calc(19px*var(--k))}
+.regla .c{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.cod{background:#14202B;color:#E4EBF1;border-radius:12px;padding:18px 22px;font-family:var(--f-mono);font-size:calc(15px*var(--k));line-height:1.6;margin:0;white-space:pre}
+.cod .c{color:#7F8E9B}
+.cod .k{color:#7CC4DD}
+.metodo{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:6px;background:var(--a-soft);color:var(--a)}
+.metodo.post{background:var(--b-soft);color:var(--b)}
+.metodo.del{background:var(--bad-soft);color:var(--bad)}
+
+/* presentaciones de clase (claseNN.py): separadores de parte, tablas, listas y tarjetas */
+.separador .cuerpo-sep{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px}
+.separador .parte{font-family:var(--f-mono);font-size:22px;color:var(--a);letter-spacing:.1em;text-transform:uppercase}
+.separador h1{font-size:104px;line-height:1;font-weight:700;margin:0;letter-spacing:-.02em}
+.separador .lede{font-size:30px;line-height:1.45;color:var(--muted);margin:0;max-width:44ch}
+.separador .temas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.separador .chip{font-size:17px;padding:8px 16px}
+.tabla{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;font-size:calc(17px*var(--k));line-height:1.4}
+.tabla th{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:11px 16px;background:var(--sunk)}
+.tabla td{padding:calc(10px*var(--k)) 16px;border-top:1px solid var(--line);vertical-align:top}
+.tabla td:first-child{font-weight:500}
+.tabla .k{font-family:var(--f-mono);font-size:1.2em;color:var(--a)}
+.tabla .m{color:var(--muted)}
+.estado{font-family:var(--f-mono);font-size:calc(14px*var(--k));padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.estado.si{background:var(--ok-soft);color:var(--ok)}
+.estado.no{background:var(--bad-soft);color:var(--bad)}
+.estado.pend{background:var(--warn-soft);color:var(--warn)}
+.lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(10px*var(--k))}
+.lista li{padding-left:30px;position:relative}
+.lista li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-family:var(--f-mono);font-weight:500}
+.lista.no li::before{content:"✕";color:var(--bad)}
+.lista.num{counter-reset:n}
+.lista.num li{padding-left:40px}
+.lista.num li::before{counter-increment:n;content:counter(n,decimal-leading-zero);color:var(--a)}
+.panel.suave{background:var(--a-soft);border-color:transparent}
+.panel.alerta{background:var(--b-soft);border-color:transparent}
+.panel.alerta h3{color:var(--b)}
+.panel .ticket{font-family:var(--f-mono);font-size:13px;color:var(--muted);letter-spacing:.06em}
+.panel .cita{font-size:calc(19px*var(--k))}
+.panel .grande{font-size:calc(22px*var(--k));line-height:1.4}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;
+  padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:calc(16px*var(--k));line-height:1.4}
+.tarjeta .h{font-size:calc(21px*var(--k));font-weight:600}
+.tarjeta .c{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.06em;text-transform:uppercase}
+.tarjeta .x{color:var(--muted)}
+.tarjeta.b{border-top-color:var(--b)} .tarjeta.b .c{color:var(--b)}
+.tarjeta.gris{border-top-color:var(--line)} .tarjeta.gris .c{color:var(--muted)}
+.flujo{display:flex;align-items:stretch;gap:0}
+.flujo .tarjeta{flex:1}
+.flujo .sig{display:flex;align-items:center;padding:0 10px;color:var(--a);font-family:var(--f-mono);font-size:24px}
+
+/* controles en pantalla */
+/* los controles aparecen al mover el mouse y se esconden solos, para no tapar la diapositiva */
+.ctrl{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;opacity:0;transition:opacity .3s;z-index:5}
+.ctrl:hover,.ctrl:focus-within,body.mueve .ctrl{opacity:1}
+.ctrl button{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.progreso{position:fixed;left:0;bottom:0;height:3px;background:var(--a);transition:width .25s;z-index:4}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--bg)}
+  .deck{position:static}
+  .slide{position:relative;left:auto;top:auto;margin:0;transform:none;display:flex;box-shadow:none;break-after:page}
+  .ctrl,.progreso{display:none}
+}
+
+/* sesión 2: puntos de valoración en la comparativa de estilos */
+.pts{font-family:var(--f-mono);color:var(--a);letter-spacing:2px;white-space:nowrap;font-size:1.05em}
+.pts i{font-style:normal;color:var(--line)}
+.tabla-pts td{white-space:nowrap}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Acuerdos de clase</span></header>
+<div class="titular">
+  <div><h1>Nuestro ritual de inicio</h1><div class="exp">Tres acuerdos que repetiremos <b>al comenzar cada sesión</b>, para que todo el grupo arranque al mismo tiempo y con la misma información.</div></div>
+  <div class="chips"><span class="chip tipo">Cada clase</span></div>
+</div>
+<div class="lienzo" style="grid-template-rows:1fr auto;gap:22px">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">01 · Inicio puntual</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">7:10</span>
+      <span class="h" style="font-size:28px">Comenzamos a las 7:10 en punto</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Los primeros minutos son de tolerancia para que todos los compañeros lleguen; a las 7:10 damos inicio a la clase.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">02 · Repositorio y LMS</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">LMS</span>
+      <span class="h" style="font-size:28px">Revisión del repositorio y el LMS</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Revisamos juntos el repositorio del curso y el LMS: actividades, lecturas y entregas de la sesión, para que todos lleguen preparados.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">03 · Asistencia</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">✓</span>
+      <span class="h" style="font-size:28px">Llamar lista</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Cerramos el inicio llamando lista, conforme a las disposiciones de la administración académica.</span>
+    </div>
+  </div>
+  <div class="panel suave"><p class="grande">Un mismo inicio en cada sesión nos permite <b>aprovechar mejor el tiempo</b> y asegura que nadie se pierda lo importante.</p></div>
+</div>
+<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Repaso</span></header>
+<div class="titular">
+  <div><h1>Dónde quedamos</h1><div class="exp">La Sesión 5 le dio al reglamento un lugar: el dominio. Hoy ese núcleo deja de <b>depender de los detalles</b>.</div></div>
+  <div class="chips"><span class="chip tipo">Sesión 5</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:16px">
+    <div class="tarjeta"><span class="c">Lenguaje ubicuo</span><span class="h">Un nombre por concepto</span><span>El glosario y el código dicen «paralelo».</span></div>
+    <div class="tarjeta"><span class="c">Contextos</span><span class="h">Siete fronteras</span><span>Inscripción es el núcleo; el mapa dice quién se adapta a quién.</span></div>
+    <div class="tarjeta"><span class="c">Agregado</span><span class="h">El reglamento protegido</span><span><code>Paralelo</code> e <code>InscripcionDeGestion</code>, sin Nest ni HTTP.</span></div>
+    <div class="panel"><h3>La evidencia</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Pruebas</span><b class="mono">77 → 79</b></div>
+        <div class="fila"><span>Problemas</span><b class="mono">18 → 15</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel alerta">
+    <h3>El núcleo todavía depende de detalles · D7</h3>
+    <div class="filas" style="--cols:300px 1fr">
+      <div class="fila"><code>InscripcionesService</code><span>Pide <code>InscripcionesRepositorio</code>, una <b>clase</b> que lee <code>inscripciones.json</code>.</span></div>
+      <div class="fila"><code>new Date()</code><span>Probar «fuera de periodo» exige <b>editar <code>oferta.json</code></b>.</span></div>
+      <div class="fila"><span>Otros contextos</span><span>Importa <code>PagosService</code>, <code>OfertaRepositorio</code> y <code>UsuariosRepositorio</code> directamente.</span></div>
+      <div class="fila"><span>Configuración</span><span>El puerto 3000 está escrito en <code>main.ts</code> <b>y</b> en el frontend.</span></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Si el núcleo depende de los detalles, cada cambio técnico lo arrastra.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>TokTik cambia de base de datos… y hay que tocar 300 archivos</h1><div class="exp">Las reglas del negocio <b>no cambiaron</b>. ¿Por qué hay que reescribirlas?</div></div>
+  <div class="chips"><span class="chip tipo">Un experimento mental</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:start">
+  <table class="tabla"><thead><tr><th>lo que cambió</th><th>lo que no cambió</th></tr></thead><tbody>
+    <tr><td>La base de datos de los videos</td><td>Quién puede ver un video privado</td></tr>
+    <tr><td>El servicio de correo</td><td>Cuándo se avisa de un nuevo seguidor</td></tr>
+    <tr><td>El proveedor de pagos</td><td>Cuánto cobra una suscripción</td></tr>
+    <tr><td>El framework web</td><td>Qué videos se recomiendan</td></tr>
+  </tbody></table>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel alerta"><h3>El problema</h3><p class="grande">Las reglas estaban escritas <b>pegadas</b> a la base de datos y al correo: cada <code>if</code> del negocio llamaba directo a una librería concreta.</p></div>
+    <div class="panel suave"><h3>La idea de hoy</h3><p class="grande">Que el código que <b>decide</b> no conozca al código que <b>conecta</b>. Que las reglas digan «necesito guardar esto» y otro decida dónde.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El negocio cambia por motivos de negocio; la tecnología, por motivos técnicos.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 18</span></footer>
+</section>
+
+<section class="slide portada">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Unidad 3 · Estructura interna y evolución del código</span></header>
+<div class="cuerpo">
+  <div>
+    <div class="ses">Arquitectura de Software · Sesión 06</div>
+    <h1>Arquitectura hexagonal</h1>
+    <p class="lede">Invertir la flecha: los detalles dependen del núcleo, no al revés. Hoy el núcleo de Cupo deja de saber dónde se guardan los datos.</p>
+    <dl class="ficha"><div><dt>Duración</dt><dd>3 horas</dd></div><div><dt>Caso de estudio</dt><dd>Cupo · NestJS</dd></div><div><dt>Lectura</dt><dd>Martin · Clean Architecture IV–V</dd></div></dl>
+  </div>
+  <nav class="agenda"><h2>4 partes de la clase</h2><div class="item"><span class="n">01</span><span class="t">El hexágono<span class="s">Puertos, adaptadores y la regla de dependencia</span></span></div><div class="item"><span class="n">02</span><span class="t">Puertos y adaptadores en Cupo<span class="s">Seis puertos, el reloj y la inversión de dependencias</span></span></div><div class="item"><span class="n">03</span><span class="t">La prueba de fuego<span class="s">De JSON a SQLite sin tocar el núcleo</span></span></div><div class="item"><span class="n">04</span><span class="t">Resultados y cierre<span class="s">Los 6 pasos, lo que se midió y lo que sigue</span></span></div></nav>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 18</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 01</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 01</div>
+  <h1>El hexágono</h1>
+  <p class="lede">En la Sesión 2 lo vimos como uno de cinco estilos. Hoy lo aplicamos de verdad al núcleo de Cupo.</p>
+  <div class="temas"><span class="chip">Puertos y adaptadores</span><span class="chip">Regla de dependencia</span><span class="chip">El hexágono de Cupo</span><span class="chip">Solo en el núcleo</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 01 · El hexágono</span></header>
+<div class="titular">
+  <div><h1>Puertos y adaptadores</h1><div class="exp"><b>Hexagonal architecture</b> · el núcleo adentro, el mundo afuera</div></div>
+  <div class="chips"><span class="chip tipo">Estilo</span><span class="chip origen">Alistair Cockburn · 2005</span></div>
+</div>
+<div class="cuerpo">
+  <p class="defin">Un <b>puerto</b> es una interfaz que define el núcleo, con sus propias palabras. Un <b>adaptador</b> es la pieza que conecta ese puerto con una tecnología concreta: un controlador HTTP, un archivo JSON, SQLite, un banco.</p><div class="col"><blockquote class="cita">«Permitir que una aplicación sea usada por igual por personas, programas, pruebas automáticas o scripts, y que se desarrolle y pruebe aislada de sus dispositivos y bases de datos.»<footer>Alistair Cockburn · Hexagonal Architecture (2005, traducción libre)</footer></blockquote></div>
+</div>
+<dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>Que conducen</dt><dd>Llaman al núcleo: un controlador, una prueba, un script. Usan los casos de uso.</dd></div><div class="dato"><dt>Conducidos</dt><dd>El núcleo los usa a través de un puerto: el repositorio, el reloj, la pasarela, el legado.</dd></div><div class="dato"><dt>Por qué un hexágono</dt><dd>Por nada especial: es una forma de dibujar «adentro» y «afuera» con espacio para muchos puertos. No son seis.</dd></div><div class="dato no"><dt>Cuidado</dt><dd>Un puerto que copia la API del proveedor (<code>leerJson</code>, <code>query</code>) no es un puerto: es el detalle con otro nombre.</dd></div></dl>
+<div class="cupo"><span class="et">En Cupo</span><span>El núcleo no dice «necesito un <code>OfertaRepositorio</code>»: dice «necesito un <code>CatalogoOferta</code> que me dé la oferta y la gestión». El nombre lo pone <b>quien necesita</b>, no quien provee.</span></div>
+<footer class="pie"><span class="idea">El puerto habla el idioma del negocio; el adaptador, el de la tecnología.</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 01 · El hexágono</span></header>
+<div class="titular">
+  <div><h1>La regla de dependencia</h1><div class="exp">Las flechas del código <b>apuntan hacia adentro</b> · Robert C. Martin, Clean Architecture</div></div>
+  <div class="chips"><span class="chip tipo">Principio</span><span class="chip origen">Martin · 2012</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1.1fr;gap:30px;min-height:0">
+  <svg class="dg" viewBox="0 0 560 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Círculos concéntricos: http e infraestructura afuera, aplicación en medio, dominio al centro; las flechas apuntan hacia adentro">
+    <defs><marker id="m6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <circle cx="280" cy="240" r="225" class="caja"/>
+    <circle cx="280" cy="240" r="150" class="acento" style="fill-opacity:.5"/>
+    <circle cx="280" cy="240" r="76" class="acento"/>
+    <text x="280" y="236" text-anchor="middle" class="tt">dominio</text><text x="280" y="260" text-anchor="middle" class="tc">reglas</text>
+    <text x="280" y="122" text-anchor="middle" class="tt" style="font-size:20px">aplicación</text><text x="280" y="144" text-anchor="middle" class="tc">casos de uso · puertos</text>
+    <text x="280" y="50" text-anchor="middle" class="tt" style="font-size:19px">http · infraestructura</text><text x="280" y="72" text-anchor="middle" class="tc">controladores · adaptadores</text>
+    <path d="M58,240 L196,240" class="flecha a" marker-end="url(#m6a)"/><path d="M502,240 L364,240" class="flecha a" marker-end="url(#m6a)"/>
+    <text x="280" y="420" text-anchor="middle" class="tc a">las dependencias apuntan hacia adentro</text>
+  </svg>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <p class="defin" style="font-size:calc(24px*var(--k))">El código de adentro <b>no puede nombrar</b> nada de afuera: ni una clase, ni una función, ni una librería. Lo de afuera sí conoce lo de adentro.</p>
+    <table class="tabla"><thead><tr><th>nombre</th><th>autor</th><th>misma idea</th></tr></thead><tbody>
+      <tr><td>Hexagonal</td><td>Cockburn · 2005</td><td>Puertos y adaptadores</td></tr>
+      <tr><td>Onion</td><td>Palermo · 2008</td><td>Capas concéntricas</td></tr>
+      <tr><td>Clean</td><td>Martin · 2012</td><td>Regla de dependencia</td></tr>
+    </tbody></table>
+    <div class="panel suave"><p>Es la <b>D de SOLID</b> (Sesión 1) aplicada a todo el sistema: los módulos de alto nivel no dependen de los de bajo nivel; ambos dependen de abstracciones.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Lo que cambia por motivos técnicos no puede arrastrar a lo que cambia por motivos de negocio.</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 01 · El hexágono</span></header>
+<div class="titular">
+  <div><h1>El hexágono de Cupo</h1><div class="exp">El contexto Inscripción, en cuatro carpetas · cada una sabe <b>qué puede importar</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;min-height:0">
+  <svg class="dg" viewBox="0 0 760 440" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Hexágono de Cupo: HTTP a la izquierda, aplicación y dominio al centro, adaptadores a la derecha">
+    <defs><marker id="m6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <rect x="0" y="185" width="174" height="70" rx="10" class="caja"/><text x="87" y="216" text-anchor="middle" class="tt" style="font-size:19px">HTTP</text><text x="87" y="240" text-anchor="middle" class="tc">http/ · controlador</text>
+    <path d="M174,220 L184,220" class="flecha" marker-end="url(#m6b)"/>
+    <polygon points="190,220 270,40 450,40 530,220 450,400 270,400" class="acento" style="fill-opacity:.55"/>
+    <text x="360" y="92" text-anchor="middle" class="tt" style="font-size:20px">Aplicación</text><text x="360" y="116" text-anchor="middle" class="tc">caso de uso + puertos</text>
+    <rect x="270" y="170" width="180" height="100" rx="12" class="acento"/><text x="360" y="214" text-anchor="middle" class="tt">Dominio</text><text x="360" y="240" text-anchor="middle" class="tc">agregado · reglas</text>
+    <text x="360" y="350" text-anchor="middle" class="tc a">solo conoce puertos</text>
+    <rect x="590" y="20" width="170" height="70" rx="10" class="naranja"/><text x="675" y="50" text-anchor="middle" style="font-size:17px">JSON · SQLite</text><text x="675" y="74" text-anchor="middle" class="tc">RepoInscripciones</text>
+    <rect x="590" y="120" width="170" height="70" rx="10" class="naranja"/><text x="675" y="150" text-anchor="middle" style="font-size:17px">Reloj del sistema</text><text x="675" y="174" text-anchor="middle" class="tc">Reloj</text>
+    <rect x="590" y="220" width="170" height="70" rx="10" class="naranja"/><text x="675" y="250" text-anchor="middle" style="font-size:17px">Legado</text><text x="675" y="274" text-anchor="middle" class="tc">LectorKardex</text>
+    <rect x="590" y="320" width="170" height="100" rx="10" class="naranja"/><text x="675" y="346" text-anchor="middle" style="font-size:17px">Pagos · Oferta</text><text x="675" y="368" text-anchor="middle" style="font-size:17px">Usuarios</text><text x="675" y="392" text-anchor="middle" class="tc">Cobros · Catálogo</text><text x="675" y="410" text-anchor="middle" class="tc">Directorio</text>
+    <path d="M590,55 L500,130" class="flecha" marker-end="url(#m6b)"/><path d="M590,155 L522,190" class="flecha" marker-end="url(#m6b)"/><path d="M590,255 L522,248" class="flecha" marker-end="url(#m6b)"/><path d="M590,370 L496,315" class="flecha" marker-end="url(#m6b)"/>
+    <text x="560" y="436" text-anchor="middle" class="tc b">implementan los puertos de Aplicación</text>
+  </svg>
+  <table class="tabla"><thead><tr><th>carpeta</th><th>puede importar</th></tr></thead><tbody>
+    <tr><td><code>dominio/</code><br><span class="m">agregado, entidades, reglas</span></td><td>solo <code>dominio/</code></td></tr>
+    <tr><td><code>aplicacion/</code><br><span class="m">caso de uso y puertos</span></td><td><code>dominio/</code> y Nest (inyección)</td></tr>
+    <tr><td><code>infraestructura/</code><br><span class="m">JSON, SQLite, reloj, legado</span></td><td><code>aplicacion/puertos</code> y <code>dominio/</code></td></tr>
+    <tr><td><code>http/</code><br><span class="m">controlador y filtro</span></td><td><code>aplicacion/</code> y <code>dominio/</code></td></tr>
+  </tbody></table>
+</div></div>
+<footer class="pie"><span class="idea">Los adaptadores conocen al núcleo; el núcleo no conoce a ninguno.</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 01 · El hexágono</span></header>
+<div class="titular">
+  <div><h1>Hexagonal solo en el núcleo</h1><div class="exp">Elegir <b>dónde invertir</b> el esfuerzo también es arquitectura</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <table class="tabla"><thead><tr><th>contexto</th><th>tipo (Sesión 5)</th><th>estilo interno</th><th>por qué</th></tr></thead><tbody>
+    <tr><td>Inscripción</td><td><span class="estado si">núcleo</span></td><td><b>Hexagonal</b></td><td>Reglas ricas que viven años, varios externos, y la testabilidad es un driver.</td></tr>
+    <tr><td>Oferta · Reportes</td><td><span class="estado pend">soporte</span></td><td>Capas</td><td>Leen y muestran; casi no tienen reglas propias.</td></tr>
+    <tr><td>Pagos · Identidad · Notificaciones</td><td><span class="estado pend">genérico</span></td><td>Capas</td><td>Lo tiene cualquier sistema; no merecen la ceremonia.</td></tr>
+  </tbody></table>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">
+    <div class="panel suave"><h3>Recuerda la matriz de la Sesión 2</h3><p class="grande">Hexagonal ganó por <b>mantenibilidad y testabilidad</b>, y pagaba <b>simplicidad</b>. Ese costo vale en el núcleo; en un reporte, no.</p></div>
+    <div class="panel"><h3>Un sistema, varios estilos internos</h3><p class="grande">Es normal y es sano que cada contexto tenga la estructura que <b>su complejidad pide</b>. Lo que no es sano es que nadie lo haya decidido.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El mejor diseño va donde está el valor del negocio.</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 18</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 02</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 02</div>
+  <h1>Puertos y adaptadores en Cupo</h1>
+  <p class="lede">Seis interfaces que el núcleo define con sus palabras, un reloj que se reemplaza en una línea y la inversión de dependencias a escala de arquitectura.</p>
+  <div class="temas"><span class="chip">Seis puertos</span><span class="chip">El reloj</span><span class="chip">Invertir la flecha</span><span class="chip">Inyección en Nest</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 02 · Puertos y adaptadores</span></header>
+<div class="titular">
+  <div><h1>Seis puertos</h1><div class="exp">Lo que el núcleo necesita, <b>con sus propias palabras</b> · <code>aplicacion/puertos/</code></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:26px;align-content:start">
+  <table class="tabla"><thead><tr><th>puerto</th><th>qué pide el núcleo</th><th>quién lo implementa</th></tr></thead><tbody>
+    <tr><td><code>RepoInscripciones</code></td><td>Guardar y buscar inscripciones.</td><td>JSON o SQLite</td></tr>
+    <tr><td><code>Reloj</code></td><td>La hora actual.</td><td>Reloj del sistema</td></tr>
+    <tr><td><code>LectorKardex</code></td><td>Las materias aprobadas.</td><td>Cliente del legado</td></tr>
+    <tr><td><code>Cobros</code></td><td>Cobrar un monto.</td><td><code>PagosService</code></td></tr>
+    <tr><td><code>CatalogoOferta</code></td><td>La oferta y la gestión.</td><td><code>OfertaRepositorio</code></td></tr>
+    <tr><td><code>DirectorioEstudiantes</code></td><td>Los datos de un estudiante.</td><td><code>UsuariosRepositorio</code></td></tr>
+  </tbody></table>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado si" style="align-self:flex-start">aplicacion/puertos/repo-inscripciones.ts</span>
+<pre class="cod"><span class="c">// Lo define el núcleo; los adaptadores</span>
+<span class="c">// (JSON, SQLite) lo implementan.</span>
+<span class="k">export const</span> REPO_INSCRIPCIONES = <span class="k">'REPO_INSCRIPCIONES'</span>;
+
+<span class="k">export interface</span> RepoInscripciones {
+  buscar(id: <span class="k">string</span>): DatosDeInscripcion | <span class="k">undefined</span>;
+  deLaGestion(gestion: <span class="k">string</span>): DatosDeInscripcion[];
+  inscritosPorParalelo(gestion: <span class="k">string</span>): Map&lt;…&gt;;
+  agregar(i: DatosDeInscripcion): <span class="k">void</span>;
+  actualizar(i: DatosDeInscripcion): <span class="k">void</span>;
+}</pre>
+    <div class="panel suave"><p>Cada puerto lleva su <b>token</b>, como <code>PASARELA</code> en la Sesión 1: TypeScript borra las interfaces al compilar.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Un puerto describe una necesidad, no una tecnología.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 02 · Puertos y adaptadores</span></header>
+<div class="titular">
+  <div><h1>El tiempo también es una dependencia</h1><div class="exp"><code>new Date()</code> es una dependencia <b>escondida</b>: el resultado cambia según el día en que corre la prueba</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado no" style="align-self:flex-start">antes · en el caso de uso</span>
+<pre class="cod"><span class="k">const</span> hoy = <span class="k">new</span> Date();
+<span class="k">if</span> (hoy &lt; inicio || hoy &gt; fin) {
+  <span class="k">throw new</span> ReglaIncumplida(
+    <span class="k">'Fuera del periodo de inscripción'</span>);
+}
+<span class="c">// probarlo exige editar oferta.json</span></pre>
+    <span class="estado si" style="align-self:flex-start;margin-top:8px">después · un puerto Reloj</span>
+<pre class="cod"><span class="k">export interface</span> Reloj { ahora(): Date; }
+
+<span class="k">const</span> hoy = <span class="k">this</span>.reloj.ahora();</pre>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>En una prueba, una línea</h3>
+<pre class="cod">{ provide: RELOJ, useValue: {
+  ahora: () =&gt; <span class="k">new</span> Date(<span class="k">'2031-03-01'</span>) } }</pre>
+      <p>«Hoy es 1 de marzo de 2031»: la prueba de «fuera de periodo» deja de depender del calendario.</p></div>
+    <div class="panel suave"><h3>Otras dependencias escondidas</h3><p class="grande"><code>Math.random()</code>, variables de entorno, el sistema de archivos, la red. Todo lo que hace que el mismo código dé <b>resultados distintos</b> merece un puerto.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Una prueba que depende del calendario es una prueba que algún día falla sola.</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 02 · Puertos y adaptadores</span></header>
+<div class="titular">
+  <div><h1>Invertir la flecha</h1><div class="exp">La inversión de dependencias, <b>a escala de arquitectura</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+    <div class="panel alerta" style="gap:14px"><h3>Antes · el servicio depende de la clase</h3>
+      <svg class="dg" viewBox="0 0 600 90" style="width:100%;height:90px" role="img" aria-label="servicio apunta a la clase InscripcionesRepositorio"><defs><marker id="m6c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta b" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+        <rect x="0" y="15" width="200" height="60" rx="10" class="caja"/><text x="100" y="51" text-anchor="middle">servicio</text>
+        <path d="M200,45 L352,45" class="flecha b" marker-end="url(#m6c)"/>
+        <rect x="360" y="15" width="240" height="60" rx="10" class="naranja"/><text x="480" y="51" text-anchor="middle" style="font-size:16px">InscripcionesRepositorio</text></svg>
+      <p>Cambiar el repositorio obligaba a revisar el servicio.</p></div>
+    <div class="panel suave" style="gap:14px"><h3>Después · los dos dependen del puerto</h3>
+      <svg class="dg" viewBox="0 0 600 90" style="width:100%;height:90px" role="img" aria-label="servicio apunta al puerto y el adaptador JSON también apunta al puerto"><defs><marker id="m6d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+        <rect x="0" y="15" width="160" height="60" rx="10" class="caja"/><text x="80" y="51" text-anchor="middle">servicio</text>
+        <path d="M160,45 L212,45" class="flecha a" marker-end="url(#m6d)"/>
+        <rect x="220" y="15" width="180" height="60" rx="10" class="acento"/><text x="310" y="51" text-anchor="middle" style="font-size:16px">RepoInscripciones</text>
+        <path d="M440,45 L408,45" class="flecha a" marker-end="url(#m6d)"/>
+        <rect x="440" y="15" width="160" height="60" rx="10" class="naranja"/><text x="520" y="51" text-anchor="middle" style="font-size:16px">adaptador JSON</text></svg>
+      <p>La flecha del adaptador <b>apunta hacia el núcleo</b>: eso es invertir la dependencia.</p></div>
+  </div>
+  <table class="tabla"><thead><tr><th>en Nest</th><th>qué dice</th><th>en Cupo</th></tr></thead><tbody>
+    <tr><td><code>@Inject(TOKEN)</code></td><td>«Dame lo que esté registrado con este nombre».</td><td>El servicio pide <code>REPO_INSCRIPCIONES</code>.</td></tr>
+    <tr><td><code>useClass</code></td><td>«Para este token, crea esta clase».</td><td><code>RELOJ</code> → <code>RelojDelSistema</code>.</td></tr>
+    <tr><td><code>useExisting</code></td><td>«Para este token, entrega la que ya tienes».</td><td><code>COBROS</code> → el <code>PagosService</code> existente.</td></tr>
+    <tr><td><code>useFactory</code></td><td>«Decide al arrancar, con la configuración».</td><td><code>REPO_INSCRIPCIONES</code> → JSON o SQLite.</td></tr>
+  </tbody></table>
+</div></div>
+<footer class="pie"><span class="idea">Quien define la interfaz es quien la necesita.</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 18</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 03</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 03</div>
+  <h1>La prueba de fuego</h1>
+  <p class="lede">Si el hexágono es real, cambiar de JSON a SQLite no debería tocar ni una línea del núcleo.</p>
+  <div class="temas"><span class="chip">Segundo adaptador</span><span class="chip">Configuración</span><span class="chip">Pruebas del hexágono</span><span class="chip">Un efecto inesperado</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 03 · La prueba de fuego</span></header>
+<div class="titular">
+  <div><h1>De JSON a SQLite sin tocar el núcleo</h1><div class="exp">Un segundo adaptador del mismo puerto, <b>elegido por configuración</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado si" style="align-self:flex-start">app.module.ts</span>
+<pre class="cod">{
+  provide: REPO_INSCRIPCIONES,
+  inject: [CONFIGURACION],
+  useFactory: (config: Configuracion) =&gt;
+    config.almacen === <span class="k">'sqlite'</span>
+      ? <span class="k">new</span> InscripcionesSqliteRepositorio(
+          path.join(config.carpetaDatos, <span class="k">'cupo.db'</span>))
+      : <span class="k">new</span> InscripcionesJsonRepositorio(),
+}</pre>
+    <div class="cupo"><span class="et">Por qué useFactory</span><span>La clase a crear depende de un valor que solo se conoce al arrancar (<code>ALMACEN</code>).</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>Lo que hizo falta</h3><ul class="lista"><li><code>node:sqlite</code>, incluido en Node 24: nada que instalar.</li><li>La configuración se lee y se valida en <b>un solo lugar</b> (<code>config/configuracion.ts</code>); Cupo no arranca si es inválida.</li><li>Con SQLite, las inscripciones quedan en <code>datos/cupo.db</code>.</li></ul></div>
+    <div class="panel suave"><h3>Lo que no cambió</h3><p class="grande"><b>Ni una línea</b> de <code>dominio/</code> ni de <code>aplicacion/</code>. Ese es el criterio de éxito de la sesión.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Si cambiar de base de datos toca el negocio, no había hexágono.</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 03 · La prueba de fuego</span></header>
+<div class="titular">
+  <div><h1>Que las flechas sigan apuntando hacia adentro</h1><div class="exp">Las pruebas nuevas del hexágono, y <b>un efecto que no esperábamos</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+    <div class="tarjeta" style="gap:10px"><span class="c">01 · Contrato del puerto</span><span class="h">La misma prueba, dos adaptadores</span><span>Si JSON o SQLite no cumplen el puerto, falla. Es <b>LSP a escala de arquitectura</b>: cualquier adaptador debe poder reemplazar a otro.</span></div>
+    <div class="tarjeta" style="gap:10px"><span class="c">02 · Flujo completo</span><span class="h">Cupo con SQLite</span><span>Inscribir, pagar y retirar de punta a punta con la base de datos real, no con un doble.</span></div>
+    <div class="tarjeta" style="gap:10px"><span class="c">03 · Dirección</span><span class="h">Nadie importa hacia afuera</span><span>Una prueba recorre los imports: <code>dominio/</code> solo ve <code>dominio/</code>, <code>aplicacion/</code> no ve <code>infraestructura/</code>.</span></div>
+  </div>
+  <div class="panel suave" style="gap:12px">
+    <h3>El efecto inesperado · el ciclo D4 desapareció</h3>
+    <p class="grande">Al dejar de importar <code>OfertaRepositorio</code> y <code>PagosService</code>, <code>inscripciones</code> ya no depende de <code>oferta</code> ni de <code>pagos</code>: el ciclo de módulos que la Sesión 4 había asignado a la Sesión 7 <b>se fue solo</b>. La prueba que lo vigilaba ahora exige cero ciclos.</p>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Depender de abstracciones rompe ciclos que nadie buscaba romper.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 04 · Resultados</span></header>
+<div class="titular">
+  <div><h1>Los 6 pasos y lo que se midió</h1><div class="exp">Primero los puertos, después los adaptadores, y al final la prueba de fuego</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div class="pasos">
+    <div class="paso"><span class="n">Paso 1</span><span class="h">Puertos</span><span>Seis interfaces en <code>aplicacion/puertos/</code>.</span></div>
+    <div class="paso"><span class="n">Paso 2</span><span class="h">Reloj</span><span>El tiempo como dependencia.</span></div>
+    <div class="paso"><span class="n">Paso 3</span><span class="h">Repositorio</span><span>De clase concreta a adaptador JSON.</span></div>
+    <div class="paso"><span class="n">Paso 4</span><span class="h">Hexágono</span><span>Cuatro carpetas y <code>useExisting</code>.</span></div>
+    <div class="paso"><span class="n">Paso 5</span><span class="h">SQLite</span><span>Un segundo adaptador, por configuración.</span></div>
+    <div class="paso"><span class="n">Paso 6</span><span class="h">Cierre</span><span>Pruebas del puerto y de la dirección.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:24px">
+    <table class="tabla"><thead><tr><th>medida</th><th>inicio</th><th>solución</th></tr></thead><tbody>
+      <tr><td>Clases de otros contextos en el caso de uso</td><td class="mono" style="color:var(--bad)">3</td><td class="mono" style="color:var(--ok);font-weight:500">0</td></tr>
+      <tr><td>Adaptadores de almacenamiento</td><td class="mono" style="color:var(--bad)">1 · JSON</td><td class="mono" style="color:var(--ok);font-weight:500">2 · JSON y SQLite</td></tr>
+      <tr><td><code>new Date()</code> en el caso de uso</td><td class="mono" style="color:var(--bad)">2</td><td class="mono" style="color:var(--ok);font-weight:500">0</td></tr>
+      <tr><td>Ce de <code>inscripciones</code></td><td class="mono" style="color:var(--bad)">6</td><td class="mono" style="color:var(--ok);font-weight:500">3</td></tr>
+      <tr><td>Ciclos entre módulos</td><td class="mono" style="color:var(--bad)">1</td><td class="mono" style="color:var(--ok);font-weight:500">0</td></tr>
+      <tr><td>Pruebas</td><td class="mono">79</td><td class="mono" style="color:var(--ok);font-weight:500">84</td></tr>
+    </tbody></table>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="panel alerta"><h3>Lo que pagamos</h3><p>Seis interfaces, cuatro carpetas y un constructor de <b>ocho dependencias</b>.</p></div>
+      <div class="panel"><h3>Lo que sigue pendiente</h3><p>El kardex llega con el modelo del legado y los otros contextos no tienen fronteras de módulo (Sesión 7). El sobrecupo sigue (Sesión 9).</p></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El contrato pasa 30 de 30 en cada paso: el hexágono no cambió el comportamiento.</span><span class="num"><span class="sello">iSAQB · SEI</span>17 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 6 · Hexagonal</span><span>Parte 04 · Cierre</span></header>
+<div class="titular">
+  <div><h1>Cierre</h1><div class="exp">Lo que nos llevamos y lo que viene</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-content:start">
+  <div class="panel">
+    <h3>Ideas clave</h3>
+    <ul class="lista num">
+      <li>Un <b>puerto</b> lo define el núcleo, con sus palabras.</li>
+      <li>Un <b>adaptador</b> conecta el puerto con una tecnología.</li>
+      <li>Las dependencias apuntan <b>hacia adentro</b>.</li>
+      <li>El <b>tiempo</b> también es una dependencia.</li>
+      <li>La prueba de fuego: cambiar la tecnología <b>sin tocar el núcleo</b>.</li>
+      <li>Hexagonal donde está el valor; capas donde basta.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3>Próxima sesión · eje del módulo</h3>
+    <p class="grande"><b>Mejorar sin reescribir: Diego por fin puede inscribirse</b></p>
+    <p>Pruebas de caracterización, capa anticorrupción frente al legado, Strangler Fig y monolito modular. La sesión que vale el 20 %.</p>
+    <p style="color:var(--muted)">Lecturas: Fowler · <i>Refactoring</i>; Feathers · <i>Working Effectively with Legacy Code</i>.</p>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Invertir la flecha: los detalles dependen del núcleo, no al revés.</span><span class="num"><span class="sello">iSAQB · SEI</span>18 / 18</span></footer>
+</section>
+</main>
+<script>
+[].forEach.call(document.querySelectorAll('.pts'),function(e){var n=+e.getAttribute('data-n');e.innerHTML='●'.repeat(n)+'<i>'+'○'.repeat(5-n)+'</i>'});
+</script>
+<div class="progreso" id="progreso"></div>
+<nav class="ctrl" aria-label="Controles">
+  <button type="button" data-ir="-1" title="Anterior (←)">←</button>
+  <button type="button" data-ir="1" title="Siguiente (→)">→</button>
+  <button type="button" id="tema" title="Tema claro u oscuro (T)">tema</button>
+  <button type="button" id="pantalla" title="Pantalla completa (F)">⛶</button>
+</nav>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0, raiz=document.documentElement;
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function leer(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var t=leer('diapositivas-tema'); if(t) raiz.setAttribute('data-theme',t);
+  function escalar(){
+    var s=Math.min(innerWidth/1600, innerHeight/900);
+    raiz.style.setProperty('--s', s);
+  }
+  function mostrar(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('activa',k===i)});
+    document.getElementById('progreso').style.width=((i+1)/slides.length*100)+'%';
+    if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  }
+  function tema(){
+    var oscuro=raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var nuevo=oscuro?'light':'dark'; raiz.setAttribute('data-theme',nuevo); guardar('diapositivas-tema',nuevo);
+  }
+  function pantalla(){
+    if(document.fullscreenElement) document.exitFullscreen(); else if(raiz.requestFullscreen) raiz.requestFullscreen();
+  }
+  addEventListener('resize',escalar);
+  addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();mostrar(i+1)}
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();mostrar(i-1)}
+    else if(k==='Home') mostrar(0);
+    else if(k==='End') mostrar(slides.length-1);
+    else if(k==='t'||k==='T') tema();
+    else if(k==='f'||k==='F') pantalla();
+  });
+  var x0=null;
+  addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>40) mostrar(dx<0?i+1:i-1);
+  });
+  [].forEach.call(document.querySelectorAll('[data-ir]'),function(b){
+    b.addEventListener('click',function(){mostrar(i+Number(b.getAttribute('data-ir')))});
+  });
+  document.getElementById('tema').addEventListener('click',tema);
+  document.getElementById('pantalla').addEventListener('click',pantalla);
+  // Cada diapositiva empieza con el texto al 122 % y lo achica de a poco hasta que cabe en 900 px (mínimo 80 %).
+  // En las diapositivas libres también tiene que caber el lienzo, para no montarse sobre el pie.
+  function ajustar(){
+    slides.forEach(function(s){
+      s.style.display="flex"; var k=1.22;
+      s.style.setProperty('--k',k);
+      var l=s.querySelector('.lienzo');
+      while((s.scrollHeight>s.clientHeight+1 || (l && l.scrollHeight>l.clientHeight+1)) && k>0.8){k=Math.round((k-0.02)*100)/100; s.style.setProperty('--k',k)}
+      s.setAttribute('data-k',k); s.style.display='';
+    });
+  }
+  var oculto=null;
+  addEventListener('mousemove',function(){
+    document.body.classList.add('mueve'); clearTimeout(oculto);
+    oculto=setTimeout(function(){document.body.classList.remove('mueve')},1800);
+  });
+  escalar();
+  ajustar();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(ajustar);
+  mostrar((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body>
+</html>
