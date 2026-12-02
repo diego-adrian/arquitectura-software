@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sesión 7 · Mejorar sin reescribir desde cero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Diapositivas de la sesión. Lienzo fijo de 1600×900 que se escala a la ventana; mismos tokens que guias/assets/guia.css. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --sunk:#E8ECF0; --ink:#14202B; --muted:#56636F; --line:#D5DCE3;
+  --a:#0E6A86; --a-soft:#DCEEF4; --b:#A84D1A; --b-soft:#F6E7DD;
+  --ok:#2A7A4B; --ok-soft:#DFF1E6; --warn:#9A6A12; --warn-soft:#F7EDD6; --bad:#BC322B; --bad-soft:#F8E0DE;
+  --stage:#DDE3E9;
+  --f-body:sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-weight:300;overflow:hidden}
+b,strong{font-weight:500}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.08em .32em;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+
+.deck{position:fixed;inset:0}
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  transform:scale(var(--s,1));background:var(--bg);display:none;flex-direction:column;
+  padding:44px 72px 34px;gap:22px;overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.18)}
+.slide.activa{display:flex}
+
+/* barra superior y pie */
+.barra{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:15px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.barra .marca{display:flex;gap:14px;align-items:center}
+.barra .punto{width:10px;height:10px;border-radius:50%;background:var(--a)}
+.pie{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:30px;
+  border-top:1px solid var(--line);padding-top:16px;font-size:20px;color:var(--muted)}
+.pie .idea{color:var(--ink);font-weight:400}
+.pie .idea::before{content:"→ ";color:var(--a);font-family:var(--f-mono)}
+.pie .num{font-family:var(--f-mono);font-size:15px;white-space:nowrap}
+.pie .sello{color:var(--a);letter-spacing:.08em;margin-right:18px;padding-right:18px;border-right:1px solid var(--line)}
+
+/* portada */
+.portada{justify-content:flex-start}
+.portada .cuerpo{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:64px;align-items:center}
+.portada h1{font-size:88px;line-height:1.02;font-weight:700;margin:14px 0 26px;letter-spacing:-.015em;text-wrap:balance}
+.portada .lede{font-size:28px;line-height:1.45;color:var(--muted);max-width:30ch}
+.portada .ses{font-family:var(--f-mono);font-size:20px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px 34px;display:flex;flex-direction:column;gap:6px}
+.agenda h2{font-family:var(--f-mono);font-size:15px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.agenda .item{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.agenda .item:first-of-type{border-top:0}
+.agenda .n{font-family:var(--f-mono);font-size:22px;color:var(--a)}
+.agenda .t{font-size:27px;font-weight:600;line-height:1.2}
+.agenda .s{display:block;font-size:18px;font-weight:300;color:var(--muted);margin-top:2px}
+.ficha{display:flex;gap:0;margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-width:820px}
+.ficha div{flex:1;padding:14px 18px;border-left:1px solid var(--line)}
+.ficha div:first-child{border-left:0}
+.ficha dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ficha dd{margin:4px 0 0;font-size:20px;font-weight:400}
+
+/* concepto: los tamaños de texto se multiplican por --k, que el script baja si el contenido no cabe */
+.slide{--k:1}
+.titular{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.titular h1{font-size:calc(68px*var(--k));font-weight:700;line-height:1;margin:0;letter-spacing:-.015em}
+.titular .exp{font-size:calc(26px*var(--k));color:var(--muted);margin-top:10px}
+.titular .exp b{color:var(--ink)}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.chip{font-family:var(--f-mono);font-size:15px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.chip.tipo{background:var(--a-soft);color:var(--a);border-color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.chip.origen{font-size:17px}
+
+.cuerpo{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.cuerpo.solo{grid-template-columns:1fr}
+.col{display:flex;flex-direction:column;gap:16px}
+.defin{margin:0;font-size:calc(28px*var(--k));line-height:1.4;font-weight:300}
+.defin b{font-weight:500}
+.cita{margin:0;border-left:4px solid var(--a);padding:2px 0 2px 22px;font-size:calc(21px*var(--k));line-height:1.45;font-style:italic}
+.cita footer{font-style:normal;font-family:var(--f-mono);font-size:calc(14px*var(--k));color:var(--muted);margin-top:8px;letter-spacing:.03em}
+
+.piezas{display:grid;gap:8px}
+.pieza{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:calc(18.5px*var(--k));line-height:1.32}
+.pieza .k{font-family:var(--f-mono);font-size:1.25em;font-weight:500;color:var(--a);margin-right:8px}
+.pieza .h{font-weight:500}
+.pieza .x{display:block;color:var(--muted);margin-top:2px}
+
+.datos{display:grid;gap:12px;margin:0}
+.dato{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 16px;font-size:calc(18.5px*var(--k));line-height:1.42}
+.dato dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--a);margin-bottom:6px}
+.dato dd{margin:0}
+.dato.no{border-top-color:var(--b)}
+.dato.no dt{color:var(--b)}
+
+.cupo{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;background:var(--a-soft);border-radius:12px;padding:14px 22px;font-size:calc(19.5px*var(--k));line-height:1.45}
+.cupo .et{font-family:var(--f-mono);font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--a);padding-top:5px;white-space:nowrap}
+
+/* diapositivas libres (diapositivas-cupo.html): diagramas SVG que heredan los tokens, paneles, tablas y código */
+.lienzo{flex:1;min-height:0;display:grid;gap:28px}
+.lienzo svg{width:100%;height:100%;display:block;overflow:visible}
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:19px;font-weight:400}
+.dg .tt{font-size:22px;font-weight:600}
+.dg .tg{font-size:30px;font-weight:700}
+.dg .tm{fill:var(--muted);font-size:15.5px;font-weight:300}
+.dg .tc{font-family:var(--f-mono);font-size:14px;fill:var(--muted)}
+.dg .tc.a{fill:var(--a)}
+.dg .tc.b{fill:var(--b)}
+.dg .caja{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg .acento{fill:var(--a-soft);stroke:var(--a);stroke-width:2}
+.dg .ext{fill:var(--sunk);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:6 5}
+.dg .naranja{fill:var(--b-soft);stroke:var(--b);stroke-width:1.5}
+.dg .ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2}
+.dg .linea{stroke:var(--muted);stroke-width:1.6;fill:none}
+.dg .flecha{stroke:var(--muted);stroke-width:1.8;fill:none}
+.dg .flecha.a{stroke:var(--a)}
+.dg .flecha.b{stroke:var(--b)}
+.dg .punta{fill:var(--muted)} .dg .punta.a{fill:var(--a)} .dg .punta.b{fill:var(--b)}
+.dg .barra-dato{fill:var(--a)}
+.dg .barra-dato:hover{opacity:.8}
+.dg .eje{stroke:var(--line);stroke-width:1.5}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-size:calc(17px*var(--k));line-height:1.42}
+.panel h3,.lienzo h3{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--a);margin:0}
+.panel p{margin:0}
+.filas{display:flex;flex-direction:column}
+.fila{display:grid;grid-template-columns:var(--cols,1fr 2fr);gap:14px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.fila:first-child{border-top:0}
+.fila .m{color:var(--muted)}
+.fila>code{justify-self:start}
+.pasos{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.paso{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--k));line-height:1.38}
+.paso .n{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.paso .h{font-size:calc(19px*var(--k));font-weight:600}
+.paso code{font-size:.78em}
+.reglas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.regla{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:calc(16.5px*var(--k));line-height:1.38;display:flex;flex-direction:column;gap:4px}
+.regla .h{font-weight:600;font-size:calc(19px*var(--k))}
+.regla .c{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.cod{background:#14202B;color:#E4EBF1;border-radius:12px;padding:18px 22px;font-family:var(--f-mono);font-size:calc(15px*var(--k));line-height:1.6;margin:0;white-space:pre}
+.cod .c{color:#7F8E9B}
+.cod .k{color:#7CC4DD}
+.metodo{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:6px;background:var(--a-soft);color:var(--a)}
+.metodo.post{background:var(--b-soft);color:var(--b)}
+.metodo.del{background:var(--bad-soft);color:var(--bad)}
+
+/* presentaciones de clase (claseNN.py): separadores de parte, tablas, listas y tarjetas */
+.separador .cuerpo-sep{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px}
+.separador .parte{font-family:var(--f-mono);font-size:22px;color:var(--a);letter-spacing:.1em;text-transform:uppercase}
+.separador h1{font-size:104px;line-height:1;font-weight:700;margin:0;letter-spacing:-.02em}
+.separador .lede{font-size:30px;line-height:1.45;color:var(--muted);margin:0;max-width:44ch}
+.separador .temas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.separador .chip{font-size:17px;padding:8px 16px}
+.tabla{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;font-size:calc(17px*var(--k));line-height:1.4}
+.tabla th{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:11px 16px;background:var(--sunk)}
+.tabla td{padding:calc(10px*var(--k)) 16px;border-top:1px solid var(--line);vertical-align:top}
+.tabla td:first-child{font-weight:500}
+.tabla .k{font-family:var(--f-mono);font-size:1.2em;color:var(--a)}
+.tabla .m{color:var(--muted)}
+.estado{font-family:var(--f-mono);font-size:calc(14px*var(--k));padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.estado.si{background:var(--ok-soft);color:var(--ok)}
+.estado.no{background:var(--bad-soft);color:var(--bad)}
+.estado.pend{background:var(--warn-soft);color:var(--warn)}
+.lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(10px*var(--k))}
+.lista li{padding-left:30px;position:relative}
+.lista li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-family:var(--f-mono);font-weight:500}
+.lista.no li::before{content:"✕";color:var(--bad)}
+.lista.num{counter-reset:n}
+.lista.num li{padding-left:40px}
+.lista.num li::before{counter-increment:n;content:counter(n,decimal-leading-zero);color:var(--a)}
+.panel.suave{background:var(--a-soft);border-color:transparent}
+.panel.alerta{background:var(--b-soft);border-color:transparent}
+.panel.alerta h3{color:var(--b)}
+.panel .ticket{font-family:var(--f-mono);font-size:13px;color:var(--muted);letter-spacing:.06em}
+.panel .cita{font-size:calc(19px*var(--k))}
+.panel .grande{font-size:calc(22px*var(--k));line-height:1.4}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;
+  padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:calc(16px*var(--k));line-height:1.4}
+.tarjeta .h{font-size:calc(21px*var(--k));font-weight:600}
+.tarjeta .c{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.06em;text-transform:uppercase}
+.tarjeta .x{color:var(--muted)}
+.tarjeta.b{border-top-color:var(--b)} .tarjeta.b .c{color:var(--b)}
+.tarjeta.gris{border-top-color:var(--line)} .tarjeta.gris .c{color:var(--muted)}
+.flujo{display:flex;align-items:stretch;gap:0}
+.flujo .tarjeta{flex:1}
+.flujo .sig{display:flex;align-items:center;padding:0 10px;color:var(--a);font-family:var(--f-mono);font-size:24px}
+
+/* controles en pantalla */
+/* los controles aparecen al mover el mouse y se esconden solos, para no tapar la diapositiva */
+.ctrl{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;opacity:0;transition:opacity .3s;z-index:5}
+.ctrl:hover,.ctrl:focus-within,body.mueve .ctrl{opacity:1}
+.ctrl button{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.progreso{position:fixed;left:0;bottom:0;height:3px;background:var(--a);transition:width .25s;z-index:4}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--bg)}
+  .deck{position:static}
+  .slide{position:relative;left:auto;top:auto;margin:0;transform:none;display:flex;box-shadow:none;break-after:page}
+  .ctrl,.progreso{display:none}
+}
+
+/* sesión 2: puntos de valoración en la comparativa de estilos */
+.pts{font-family:var(--f-mono);color:var(--a);letter-spacing:2px;white-space:nowrap;font-size:1.05em}
+.pts i{font-style:normal;color:var(--line)}
+.tabla-pts td{white-space:nowrap}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Acuerdos de clase</span></header>
+<div class="titular">
+  <div><h1>Nuestro ritual de inicio</h1><div class="exp">Tres acuerdos que repetiremos <b>al comenzar cada sesión</b>, para que todo el grupo arranque al mismo tiempo y con la misma información.</div></div>
+  <div class="chips"><span class="chip tipo">Cada clase</span></div>
+</div>
+<div class="lienzo" style="grid-template-rows:1fr auto;gap:22px">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">01 · Inicio puntual</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">7:10</span>
+      <span class="h" style="font-size:28px">Comenzamos a las 7:10 en punto</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Los primeros minutos son de tolerancia para que todos los compañeros lleguen; a las 7:10 damos inicio a la clase.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">02 · Repositorio y LMS</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">LMS</span>
+      <span class="h" style="font-size:28px">Revisión del repositorio y el LMS</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Revisamos juntos el repositorio del curso y el LMS: actividades, lecturas y entregas de la sesión, para que todos lleguen preparados.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">03 · Asistencia</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">✓</span>
+      <span class="h" style="font-size:28px">Llamar lista</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Cerramos el inicio llamando lista, conforme a las disposiciones de la administración académica.</span>
+    </div>
+  </div>
+  <div class="panel suave"><p class="grande">Un mismo inicio en cada sesión nos permite <b>aprovechar mejor el tiempo</b> y asegura que nadie se pierda lo importante.</p></div>
+</div>
+<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Repaso</span></header>
+<div class="titular">
+  <div><h1>Dónde quedamos</h1><div class="exp">La Sesión 6 protegió el núcleo de los detalles técnicos. Hoy lo protegemos <b>de un sistema ajeno</b>.</div></div>
+  <div class="chips"><span class="chip tipo">Sesión 6</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:16px">
+    <div class="tarjeta"><span class="c">Puertos</span><span class="h">El núcleo define lo que necesita</span><span>Seis interfaces con sus propias palabras.</span></div>
+    <div class="tarjeta"><span class="c">Adaptadores</span><span class="h">JSON o SQLite</span><span>Se cambia de almacén sin tocar ni una línea del núcleo.</span></div>
+    <div class="tarjeta"><span class="c">Regla de dependencia</span><span class="h">Flechas hacia adentro</span><span>Y el ciclo D4 desapareció de paso.</span></div>
+    <div class="panel"><h3>La evidencia</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Pruebas</span><b class="mono">79 → 84</b></div>
+        <div class="fila"><span>Ce inscripciones</span><b class="mono">6 → 3</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel alerta">
+    <h3>El legado se filtra por todo Cupo · D8</h3>
+    <div class="filas" style="--cols:300px 1fr">
+      <div class="fila"><span>El kardex</span><span>Muestra <code>CONV</code> y <code>ABAND</code> tal cual vienen del legado.</span></div>
+      <div class="fila"><span>Las siglas</span><span>Se traducen en <b>dos archivos, de dos formas</b>: <code>slice(0, 3) + '-'</code> y <code>replace('-', '')</code>.</span></div>
+      <div class="fila"><span>Los clientes</span><span><b>Dos</b> hablan con el legado por su cuenta.</span></div>
+      <div class="fila"><span>Diego</span><span>Convalidó SIS-111, pero <b>no puede inscribirse a SIS-112</b>.</span></div>
+      <div class="fila"><span><code>AppModule</code></span><span>Todo en un solo módulo: cualquier pieza puede inyectar cualquier otra.</span></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Ser conformista con el legado tiene un costo, y hoy lo paga Diego.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>TokTik está estable… pero cada mes cuesta más</h1><div class="exp">No hay errores urgentes ni fixes pendientes. Y aun así, <b>infraestructura no deja de llamar</b>.</div></div>
+  <div class="chips"><span class="chip tipo">Un experimento mental</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.05fr 1fr;gap:30px;align-items:start">
+  <div class="panel" style="gap:6px">
+    <h3>Recursos que consume TokTik · enero = 100</h3>
+    <svg class="dg" viewBox="0 0 640 320" style="width:100%;height:auto" role="img" aria-label="Uso de recursos de TokTik de enero a junio: 100, 108, 115, 124, 133 y 145">
+      <line x1="30" y1="270" x2="630" y2="270" class="eje"/>
+      <rect x="50" y="118" width="60" height="152" rx="4" class="barra-dato"/><text x="80" y="106" text-anchor="middle" class="tc">100</text><text x="80" y="298" text-anchor="middle" class="tm">ene</text>
+      <rect x="150" y="106" width="60" height="164" rx="4" class="barra-dato"/><text x="180" y="94" text-anchor="middle" class="tc">108</text><text x="180" y="298" text-anchor="middle" class="tm">feb</text>
+      <rect x="250" y="96" width="60" height="174" rx="4" class="barra-dato"/><text x="280" y="84" text-anchor="middle" class="tc">115</text><text x="280" y="298" text-anchor="middle" class="tm">mar</text>
+      <rect x="350" y="82" width="60" height="188" rx="4" class="barra-dato"/><text x="380" y="70" text-anchor="middle" class="tc">124</text><text x="380" y="298" text-anchor="middle" class="tm">abr</text>
+      <rect x="450" y="68" width="60" height="202" rx="4" class="barra-dato"/><text x="480" y="56" text-anchor="middle" class="tc">133</text><text x="480" y="298" text-anchor="middle" class="tm">may</text>
+      <rect x="550" y="50" width="60" height="220" rx="4" style="fill:var(--b)"/><text x="580" y="38" text-anchor="middle" class="tc b">145</text><text x="580" y="298" text-anchor="middle" class="tm">jun</text>
+    </svg>
+    <p style="color:var(--muted)">CPU, memoria y almacenamiento. Poco a poco, <b style="color:var(--ink)">+45 % en seis meses</b>, sin que haya crecido igual el número de usuarios. <span class="mono" style="font-size:13px">· cifras ilustrativas</span></p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>Dónde estamos</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Errores en producción</span><span class="estado si">estable</span></div>
+        <div class="fila"><span>Fixes pendientes</span><span class="estado si">ninguno</span></div>
+        <div class="fila"><span>Consumo de recursos</span><span class="estado no">sube cada mes</span></div>
+      </div>
+    </div>
+    <div class="panel alerta"><h3>Infraestructura avisa</h3><p class="grande">«Están usando demasiados recursos, y cada mes un poco más. <b>¿Qué está pasando en el código?</b>»</p></div>
+    <div class="panel suave"><h3>Reviso el código y concluyo…</h3><p class="grande" style="font-size:calc(30px*var(--k));font-weight:600;line-height:1.25">«Esto no tiene arreglo: <span style="color:var(--b)">DEBEMOS REESCRIBIRLO</span>.»</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Antes de reescribir TokTik, veamos qué pasó la última vez que alguien dijo lo mismo.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1 style="font-size:50px;white-space:nowrap">«Está tan mal que mejor lo reescribimos desde cero»</h1><div class="exp">Lo que acabo de decir de TokTik es <b>la frase más cara de la historia del software</b></div></div>
+  <div class="chips"><span class="chip tipo">Un caso real</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 2.5fr;gap:24px;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel alerta"><h3>Netscape · 1998–2000</h3><p class="grande">Decidió reescribir su navegador desde cero. Pasaron casi <b>tres años</b> sin una versión nueva mientras la competencia avanzaba. Joel Spolsky lo llamó «el peor error estratégico» que puede cometer una empresa de software.</p><p style="color:var(--muted)">Joel Spolsky · <i>Things You Should Never Do, Part I</i> (2000)</p></div>
+    <div class="panel suave"><p class="grande">El código «feo» de TokTik tiene años de <b>errores corregidos</b> y casos raros resueltos. Reescribirlo tira ese conocimiento, y <b>no garantiza</b> que consuma menos.</p></div>
+  </div>
+  <table class="tabla" style="table-layout:fixed"><colgroup><col style="width:26%"><col><col></colgroup><thead><tr><th>criterio</th><th>reescribir desde cero</th><th>mejorar por partes</th></tr></thead><tbody>
+    <tr><td>Valor entregado<span class="m" style="display:block;font-weight:300">¿Cuándo le sirve al usuario?</span></td><td><span class="estado no">nada hasta el final</span><span style="display:block;margin-top:3px;line-height:1.3">Meses o años de trabajo sin una mejora visible.</span></td><td><span class="estado si">en cada paso</span><span style="display:block;margin-top:3px;line-height:1.3">Cada cambio llega a producción y ya sirve.</span></td></tr>
+    <tr><td>Conocimiento escondido<span class="m" style="display:block;font-weight:300">¿Qué pasa con los casos raros?</span></td><td><span class="estado no">se pierde</span><span style="display:block;margin-top:3px;line-height:1.3">Hay que redescubrirlos, y suelen aparecer como errores en producción.</span></td><td><span class="estado si">se conserva</span><span style="display:block;margin-top:3px;line-height:1.3">Las pruebas de caracterización lo registran antes de cambiar nada.</span></td></tr>
+    <tr><td>Riesgo<span class="m" style="display:block;font-weight:300">¿Cuándo se sabe si funciona?</span></td><td><span class="estado no">todo al final</span><span style="display:block;margin-top:3px;line-height:1.3">Un «gran día» de cambio: todos los errores llegan juntos.</span></td><td><span class="estado si">pequeño y repartido</span><span style="display:block;margin-top:3px;line-height:1.3">Cada paso cambia poco: si algo falla, se sabe dónde buscar.</span></td></tr>
+    <tr><td>El sistema viejo<span class="m" style="display:block;font-weight:300">¿Qué pasa mientras tanto?</span></td><td><span class="estado no">congelado o doble trabajo</span><span style="display:block;margin-top:3px;line-height:1.3">O no recibe mejoras, o cada cambio se hace dos veces.</span></td><td><span class="estado si">sigue funcionando</span><span style="display:block;margin-top:3px;line-height:1.3">Lo nuevo crece al lado y reemplaza lo viejo pieza por pieza.</span></td></tr>
+    <tr><td>Costo y plazo<span class="m" style="display:block;font-weight:300">¿Se puede estimar o pausar?</span></td><td><span class="estado no">difícil de estimar</span><span style="display:block;margin-top:3px;line-height:1.3">Si se pausa a la mitad, quedan dos sistemas y ninguno completo.</span></td><td><span class="estado si">por etapas</span><span style="display:block;margin-top:3px;line-height:1.3">Se prioriza lo que más duele y se puede pausar entre pasos.</span></td></tr>
+    <tr><td>Si sale mal<span class="m" style="display:block;font-weight:300">¿Cuánto cuesta volver atrás?</span></td><td><span class="estado no">años perdidos</span><span style="display:block;margin-top:3px;line-height:1.3">Se descarta casi todo lo hecho y se vuelve al sistema viejo.</span></td><td><span class="estado si">se revierte un paso</span><span style="display:block;margin-top:3px;line-height:1.3">Los pasos anteriores siguen en pie.</span></td></tr>
+  </tbody></table>
+</div></div>
+<footer class="pie"><span class="idea">Para TokTik también: reescribir es la tentación; cambiar por partes es la solución.</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 16</span></footer>
+</section>
+
+<section class="slide portada">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Unidad 3 · Estructura interna y evolución del código</span></header>
+<div class="cuerpo">
+  <div>
+    <div class="ses">Arquitectura de Software · Sesión 07 · eje 20 %</div>
+    <h1>Mejorar sin reescribir desde cero</h1>
+    <p class="lede">Un sistema que funciona tiene conocimiento valioso escondido en su código, incluidos sus errores. Hoy lo mejoramos por partes, con una red de seguridad, y Diego por fin puede inscribirse.</p>
+    <dl class="ficha"><div><dt>Duración</dt><dd>3 horas</dd></div><div><dt>Evaluación</dt><dd>Entregable · 20 %</dd></div><div><dt>Lecturas</dt><dd>Fowler · Feathers</dd></div></dl>
+  </div>
+  <nav class="agenda"><h2>2 partes de la clase</h2><div class="item"><span class="n">01</span><span class="t">Cuatro técnicas<span class="s">Caracterización, ACL, Strangler Fig y monolito modular, más feature toggles</span></span></div><div class="item"><span class="n">02</span><span class="t">Diego por fin se inscribe<span class="s">Los 7 pasos sobre Cupo, con la red de seguridad</span></span></div></nav>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 16</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 01</div>
+  <h1>Cuatro técnicas</h1>
+  <p class="lede">Para mejorar código que ya existe y que está en producción, sin detenerlo y sin perder lo que sabe.</p>
+  <div class="temas"><span class="chip">Tests de caracterización</span><span class="chip">Capa anticorrupción</span><span class="chip">Strangler Fig</span><span class="chip">Monolito modular</span><span class="chip">+ Feature toggles</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01 · Cuatro técnicas</span></header>
+<div class="titular">
+  <div><h1>Las cuatro, y un complemento</h1><div class="exp">Cada una responde una pregunta distinta; <b>en Cupo</b> las usamos en este orden</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;grid-template-columns:minmax(0,1fr);gap:22px;align-content:start">
+  <div class="flujo">
+    <div class="tarjeta" style="gap:14px;padding:20px 18px;min-width:0;font-size:calc(20px*var(--k))"><span class="c">Feathers · 2004</span><span class="h" style="font-size:calc(25px*var(--k))">Tests de caracterización</span><span>¿Cómo cambio sin romper lo que funciona?</span><span class="x">Congelar lo que el sistema hace hoy.</span><span class="estado si" style="align-self:flex-start;margin-top:auto;white-space:normal">siempre, y primero</span></div>
+    <span class="sig" style="padding:0 6px">→</span>
+    <div class="tarjeta" style="gap:14px;padding:20px 18px;min-width:0;font-size:calc(20px*var(--k))"><span class="c">Evans · 2003</span><span class="h" style="font-size:calc(25px*var(--k))">Capa anticorrupción</span><span>¿Cómo evito que el modelo ajeno contamine el mío?</span><span class="x">Traducir en un solo lugar.</span><span class="estado pend" style="align-self:flex-start;margin-top:auto;white-space:normal">si hay un sistema ajeno</span></div>
+    <span class="sig" style="padding:0 6px">→</span>
+    <div class="tarjeta" style="gap:14px;padding:20px 18px;min-width:0;font-size:calc(20px*var(--k))"><span class="c">Fowler · 2004</span><span class="h" style="font-size:calc(25px*var(--k))">Strangler Fig</span><span>¿Cómo reemplazo lo viejo sin un «gran día»?</span><span class="x">Lo nuevo al lado; consumidor por consumidor.</span><span class="estado pend" style="align-self:flex-start;margin-top:auto;white-space:normal">si se reemplaza una pieza</span></div>
+    <span class="sig" style="padding:0 6px">→</span>
+    <div class="tarjeta" style="gap:14px;padding:20px 18px;min-width:0;font-size:calc(20px*var(--k))"><span class="c">Nest · módulos</span><span class="h" style="font-size:calc(25px*var(--k))">Monolito modular</span><span>¿Cómo hago que las fronteras se respeten?</span><span class="x">Cada módulo decide qué exporta.</span><span class="estado pend" style="align-self:flex-start;margin-top:auto;white-space:normal">si las fronteras fallan</span></div>
+    <span class="sig" style="color:var(--muted);padding:0 14px">+</span>
+    <div class="tarjeta b" style="gap:14px;padding:20px 18px;min-width:0;font-size:calc(20px*var(--k));border-style:dashed;border-top-style:solid"><span class="c">Hodgson · 2017</span><span class="h" style="font-size:calc(25px*var(--k))">Feature toggles</span><span>¿Cómo valido un cambio en producción y vuelvo atrás?</span><span class="x">Un interruptor elige el camino nuevo o el viejo.</span><span class="estado pend" style="align-self:flex-start;margin-top:auto;white-space:normal">fuera de los 7 pasos</span></div>
+  </div>
+  <div class="cupo" style="font-size:calc(21px*var(--k));padding:16px 26px;background:var(--sunk)"><span class="et" style="color:var(--muted)">No es una receta</span><span>Solo la caracterización va en todo cambio a código sin pruebas. Las otras tres se usan <b>cuando aparece su problema</b>; en Cupo aparecen los tres, por eso se encadenan en los 7 pasos. El feature toggle se suma <b>en producción</b>, para validar un cambio y poder volver atrás.</span></div>
+  <div class="cupo" style="font-size:calc(23px*var(--k));padding:20px 26px"><span class="et">Feathers</span><span><i>«Para mí, el código legado es simplemente código sin pruebas.»</i> Con las pruebas de caracterización, el código deja de ser legado en ese sentido: <b>ya se puede cambiar con confianza</b>.</span></div>
+</div></div>
+<footer class="pie"><span class="idea">La red de seguridad siempre primero; las demás, cuando aparece su problema.</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01 · Cuatro técnicas</span></header>
+<div class="titular">
+  <div><h1>Tests de caracterización</h1><div class="exp"><b>Characterization tests</b> · registrar lo que el sistema hace, no lo que debería hacer</div></div>
+  <div class="chips"><span class="chip tipo">Técnica</span><span class="chip origen">Michael Feathers · 2004</span></div>
+</div>
+<div class="cuerpo">
+  <p class="defin">Pruebas que <b>congelan el comportamiento actual</b>, con sus errores incluidos. Se escriben antes de cambiar nada. Si después algo cambia, te obligan a decidir: <b>¿era buscado o es un error?</b></p><div class="col"><div class="panel"><h3>Cómo se escriben</h3><ul class="lista num"><li>Corres el sistema con una entrada real.</li><li>Miras la salida real.</li><li>La copias como resultado esperado.</li></ul><p style="color:var(--muted)">No se razona qué «debería» salir: se registra lo que sale.</p></div></div>
+</div>
+<dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>Origen</dt><dd>Michael Feathers, <i>Working Effectively with Legacy Code</i> (2004). Pariente del <b>golden master</b>: guardar una salida completa y compararla.</dd></div><div class="dato"><dt>Qué resuelve</dt><dd>Cambiar código que nadie entiende del todo sin romper lo que los usuarios ya usan, aunque nadie lo haya escrito en un requisito.</dd></div><div class="dato"><dt>Cuándo</dt><dd>Antes de refactorizar algo sin pruebas, o antes de reemplazar una pieza que tiene muchos consumidores.</dd></div><div class="dato no"><dt>Cuidado</dt><dd>No dicen si el comportamiento es <b>correcto</b>. Un cambio en una de ellas no es un error ni un acierto: es una pregunta.</dd></div></dl>
+<div class="cupo"><span class="et">En Cupo</span><span>10 pruebas congelan el kardex de los cuatro estudiantes y seis inscripciones con prerrequisitos (dos entran, cuatro no). Registran <code>'CONV'</code> y <code>'ABAND'</code>: <b>no está bien, pero es lo que pasa</b>.</span></div>
+<footer class="pie"><span class="idea">Antes de cambiar el comportamiento, hay que saber cuál es.</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01 · Cuatro técnicas</span></header>
+<div class="titular">
+  <div><h1>Capa anticorrupción</h1><div class="exp"><b>Anti-Corruption Layer</b> · el modelo del otro no pasa de aquí</div></div>
+  <div class="chips"><span class="chip tipo">Patrón</span><span class="chip origen">Eric Evans · DDD · 2003</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:20px;align-content:start">
+  <svg class="dg" viewBox="0 0 1460 200" style="width:100%;height:190px" role="img" aria-label="Sistema académico, capa anticorrupción y contexto Historial con sus términos traducidos">
+    <defs><marker id="m7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <rect x="0" y="30" width="360" height="140" rx="14" class="ext"/><text x="180" y="80" text-anchor="middle" class="tt">Sistema académico</text><text x="180" y="112" text-anchor="middle" class="tc">APROB · CONV · ABAND · SIS111</text><text x="180" y="140" text-anchor="middle" class="tc">legado · CSV</text>
+    <path d="M360,100 L482,100" class="flecha" marker-end="url(#m7a)"/><text x="421" y="88" text-anchor="middle" class="tc">CSV</text>
+    <rect x="490" y="20" width="440" height="160" rx="14" class="naranja"/><text x="710" y="80" text-anchor="middle" class="tt">Capa anticorrupción</text><text x="710" y="112" text-anchor="middle" class="tc">sistema-academico.acl.ts</text><text x="710" y="140" text-anchor="middle" class="tc b">el único archivo que conoce el modelo ajeno</text>
+    <path d="M930,100 L1052,100" class="flecha" marker-end="url(#m7a)"/><text x="991" y="88" text-anchor="middle" class="tc">Kardex</text>
+    <rect x="1060" y="30" width="400" height="140" rx="14" class="acento"/><text x="1260" y="80" text-anchor="middle" class="tt">Historial académico</text><text x="1260" y="112" text-anchor="middle" class="tc a">APROBADA · CONVALIDADA · SIS-111</text><text x="1260" y="140" text-anchor="middle" class="tc">nuestro lenguaje</text>
+  </svg>
+  <dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>Qué es</dt><dd>Un traductor entre nuestro modelo y el de un sistema ajeno. En el mapa de contextos <b>reemplaza la relación «conformista»</b>.</dd></div><div class="dato"><dt>Qué resuelve</dt><dd>Que el modelo ajeno (sus códigos, sus formatos, sus errores) no se filtre por todo el sistema. Si el legado cambia, se toca un archivo.</dd></div><div class="dato"><dt>Cuándo</dt><dd>Con sistemas que no controlas: un legado, un proveedor, una API pública, otro equipo con otro lenguaje.</dd></div><div class="dato no"><dt>Cuidado</dt><dd>La ACL <b>traduce</b>, no decide. Las reglas del negocio no van ahí: «convalidada cuenta como aprobada» vive en el dominio.</dd></div></dl>
+  <div class="cupo"><span class="et">Falla claro</span><span>Si llega un estado que la ACL no conoce, falla con un mensaje claro en lugar de dejarlo pasar. Un dato extraño que pasa en silencio es <b>el origen de los errores más caros</b>.</span></div>
+</div></div>
+<footer class="pie"><span class="idea">Un sistema ajeno se integra; no se le deja entrar.</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01 · Cuatro técnicas</span></header>
+<div class="titular">
+  <div><h1>Strangler Fig</h1><div class="exp">La higuera estranguladora · <b>reemplazar sin un «gran día»</b></div></div>
+  <div class="chips"><span class="chip tipo">Patrón</span><span class="chip origen">Martin Fowler · 2004</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <p class="defin">Como la higuera que crece alrededor de un árbol: lo nuevo se construye <b>al lado</b> de lo viejo, los consumidores se pasan <b>uno por uno</b> y, cuando ya nadie usa lo viejo, se quita.</p>
+  <div class="flujo">
+    <div class="tarjeta gris"><span class="c">1 · Crecer al lado</span><span class="h">Construir lo nuevo</span><span>La ACL y el contexto Historial existen, pero nadie los usa todavía.</span></div>
+    <span class="sig">→</span>
+    <div class="tarjeta"><span class="c">2 · Primer consumidor</span><span class="h">GET /api/kardex</span><span><code>KardexService</code> deja de parsear el CSV y pide el kardex al puerto.</span></div>
+    <span class="sig">→</span>
+    <div class="tarjeta"><span class="c">3 · Segundo consumidor</span><span class="h">Prerrequisitos</span><span>Un adaptador nuevo implementa <code>LectorKardex</code> usando el Historial.</span></div>
+    <span class="sig">→</span>
+    <div class="tarjeta b"><span class="c">4 · Quitar lo viejo</span><span class="h">Adiós al cliente viejo</span><span>Nadie usa <code>KardexLegadoClient</code>: se borra.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">
+    <div class="panel"><h3>Origen</h3><p>Martin Fowler lo nombra en 2004 tras ver las higueras de Queensland, en Australia, que crecen sobre un árbol hasta reemplazarlo. Es la forma estándar de migrar sistemas grandes.</p></div>
+    <div class="panel suave"><h3>Por qué funciona</h3><p>En cada paso el sistema <b>sigue funcionando</b> y la red de seguridad sigue en verde. Si un paso sale mal, se revierte solo ese. Para pasar un consumidor a lo nuevo se puede usar un <b>feature toggle</b>: lo vemos después del monolito modular.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El árbol viejo se fue y nadie lo notó: así se sabe que salió bien.</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01 · Cuatro técnicas</span></header>
+<div class="titular">
+  <div><h1>Monolito modular</h1><div class="exp">Un solo despliegue, con <b>fronteras reales</b>: cada módulo decide qué exporta</div></div>
+  <div class="chips"><span class="chip tipo">Estilo</span><span class="chip origen">Nest · módulos</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.35fr 1fr;gap:26px;align-content:start">
+  <table class="tabla"><thead><tr><th>módulo</th><th>exporta · su API pública</th><th>importa</th></tr></thead><tbody>
+    <tr><td>Identidad</td><td><code>UsuariosRepositorio</code></td><td class="m">—</td></tr>
+    <tr><td>Oferta</td><td><code>OfertaRepositorio</code> (catálogo)</td><td class="m">—</td></tr>
+    <tr><td>Pagos</td><td><code>PagosService</code>, <code>PagosRepositorio</code></td><td class="m">—</td></tr>
+    <tr><td>Notificaciones</td><td><code>NOTIFICADOR</code></td><td class="m">—</td></tr>
+    <tr><td>Historial</td><td><code>HISTORIAL</code></td><td class="m">Identidad</td></tr>
+    <tr><td>Inscripciones</td><td><code>REPO_INSCRIPCIONES</code></td><td class="m">Identidad, Oferta, Pagos, Notificaciones, Historial</td></tr>
+    <tr><td>Reportes</td><td class="m">—</td><td class="m">Inscripciones, Oferta, Pagos</td></tr>
+    <tr><td>Configuración</td><td><code>CONFIGURACION</code> (global)</td><td class="m">—</td></tr>
+  </tbody></table>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel suave"><h3>Encapsulamiento real</h3><p class="grande">No es una convención: si un módulo intenta inyectar la pasarela sin que Pagos la exporte, <b>Nest no arranca</b>. La pasarela es privada de Pagos; el cliente del legado, del Historial.</p></div>
+    <div class="panel"><h3>Un cambio de frontera</h3><p><code>GET /api/oferta</code> devuelve cupos disponibles, y los cupos son de Inscripción: su servicio se muda a <code>inscripciones/</code>. Así las flechas van <b>en una sola dirección</b>, sin <code>forwardRef</code>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Un monolito modular tiene las fronteras de los microservicios sin pagar la red.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 01 · Un complemento</span></header>
+<div class="titular">
+  <div><h1>Feature toggles</h1><div class="exp"><b>Feature flags</b> · separar <b>desplegar</b> de <b>activar</b></div></div>
+  <div class="chips"><span class="chip tipo">Técnica</span><span class="chip origen">Pete Hodgson · 2017</span></div>
+</div>
+<div class="cuerpo">
+  <p class="defin">Un <b>interruptor en la configuración</b> decide qué camino usa el sistema: el nuevo o el viejo. El código nuevo llega a producción apagado; se enciende, <b>se valida por un periodo</b> y, si falla, se apaga y se vuelve al anterior <b>sin redesplegar</b>.</p><div class="col"><div class="panel"><h3>Ciclo de vida</h3><ul class="lista num"><li>Se despliega lo nuevo, <b>apagado</b>.</li><li>Se enciende para unos pocos y luego para todos.</li><li>Se valida por un periodo; si falla, <b>se apaga</b>.</li><li>Validado: se borran el toggle y el camino viejo.</li></ul></div></div>
+</div>
+<dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>Origen</dt><dd>Nace con la entrega continua. Pete Hodgson, <i>Feature Toggles (aka Feature Flags)</i> (martinfowler.com, 2017), distingue cuatro tipos: <b>release, experiment, ops y permission</b>.</dd></div><div class="dato"><dt>Qué resuelve</dt><dd>Probar un cambio con usuarios reales sin jugarse todo: si algo sale mal, volver atrás es cambiar un valor, no revertir y desplegar.</dd></div><div class="dato"><dt>Cuándo</dt><dd>Al pasar un consumidor a lo nuevo (Strangler Fig), en un lanzamiento gradual, en una prueba A/B o para apagar algo en una emergencia.</dd></div><div class="dato no"><dt>Cuidado</dt><dd>Cada toggle es <b>un camino más que probar</b>. Un toggle que nunca se borra es deuda: al crearlo, decide cuándo se retira.</dd></div></dl>
+<div class="cupo"><span class="et">En Cupo</span><span>Los 7 pasos no lo usan: cada paso se revierte con git. En producción, un toggle en el paso 3 permitiría validar el kardex nuevo con usuarios reales y <b>volver al cliente viejo</b> sin redesplegar.</span></div>
+<footer class="pie"><span class="idea">Desplegar no es lo mismo que activar.</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 16</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 02</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 02</div>
+  <h1>Diego por fin se inscribe</h1>
+  <p class="lede">Las cuatro técnicas, aplicadas en 7 pasos sobre Cupo. La red de seguridad avisa de cada cambio de comportamiento.</p>
+  <div class="temas"><span class="chip">Los 7 pasos</span><span class="chip">El momento clave</span><span class="chip">Una regla en su lugar</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 02 · Diego por fin se inscribe</span></header>
+<div class="titular">
+  <div><h1>Los 7 pasos</h1><div class="exp">Hoy se suma un cuarto grupo de pruebas: <code>caracterizacion</code></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div class="pasos" style="grid-template-columns:repeat(7,1fr)">
+    <div class="paso"><span class="n">Paso 1</span><span class="h">Caracterizar</span><span>10 pruebas que congelan el comportamiento de hoy.</span></div>
+    <div class="paso"><span class="n">Paso 2</span><span class="h">ACL</span><span>Nace <code>src/historial/</code>, todavía sin consumidores.</span></div>
+    <div class="paso"><span class="n">Paso 3</span><span class="h">Kardex</span><span>Strangler, consumidor 1: <code>GET /api/kardex</code>.</span></div>
+    <div class="paso"><span class="n">Paso 4</span><span class="h">Prerrequisitos</span><span>Strangler, consumidor 2. Diego entra.</span></div>
+    <div class="paso"><span class="n">Paso 5</span><span class="h">Quitar lo viejo</span><span>Se borra el cliente que hablaba con el legado.</span></div>
+    <div class="paso"><span class="n">Paso 6</span><span class="h">Módulos</span><span>8 módulos de Nest con su API pública.</span></div>
+    <div class="paso"><span class="n">Paso 7</span><span class="h">Cierre</span><span>Los códigos del legado solo en un archivo.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="panel alerta"><h3>Velo antes de empezar</h3><p>Con <code>pnpm simuladores</code> y <code>pnpm start</code>, entra como Diego (<code>2025-1004</code>). Su kardex muestra <code>CONV</code>. Intenta inscribirte a <code>SIS-112-A</code>: «Te falta aprobar SIS-111».</p></div>
+    <div class="panel suave"><h3>La regla más importante, como prueba</h3><p>Las palabras <code>APROB</code>, <code>REPROB</code>, <code>ABAND</code> y <code>CONV</code> solo pueden aparecer en <b>un archivo</b> de <code>src/</code>: la ACL.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Cada paso deja el sistema funcionando y la red de seguridad en verde.</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 02 · Diego por fin se inscribe</span></header>
+<div class="titular">
+  <div><h1>El momento clave</h1><div class="exp">Paso 3: la red de seguridad <b>detecta un cambio de comportamiento</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado no" style="align-self:flex-start">pnpm test:caracterizacion · fallan Carla y Diego</span>
+<pre class="cod"><span class="c">  kardex de Carla (2022-1003)</span>
+<span style="color:#F59A93">-   "estado": "ABAND"</span>
+<span style="color:#8BD3A6">+   "estado": "ABANDONADA"</span>
+
+<span class="c">  kardex de Diego (2025-1004)</span>
+<span style="color:#F59A93">-   "estado": "CONV"</span>
+<span style="color:#8BD3A6">+   "estado": "CONVALIDADA"</span></pre>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>La pregunta que obliga a hacer</h3><p class="grande">¿Este cambio es <b>buscado</b> o es un <b>error</b>?</p></div>
+    <div class="panel suave"><h3>Aquí, buscado</h3><p class="grande">Recién entonces se actualiza la prueba, <b>con un comentario</b> que diga qué era antes y por qué cambió.</p></div>
+    <div class="panel alerta"><h3>El orden importa</h3><p>Primero las acciones de código, después correr la caracterización, y solo al final tocar la prueba. Si se actualiza antes, la red no sirve.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Una prueba de caracterización que falla no es un error: es una pregunta.</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 16</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 7 · Mejorar sin reescribir desde cero</span><span>Parte 02 · Diego por fin se inscribe</span></header>
+<div class="titular">
+  <div><h1>Una regla de negocio en su lugar</h1><div class="exp">Traducir es de la ACL; <b>decidir es del dominio</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <table class="tabla"><thead><tr><th>pregunta</th><th>quién responde</th></tr></thead><tbody>
+      <tr><td>¿Qué significa <code>CONV</code>?</td><td><b>La ACL</b>: <code>CONVALIDADA</code>.</td></tr>
+      <tr><td>¿Cómo se escribe la sigla?</td><td><b>La ACL</b>: <code>SIS111</code> → <code>SIS-111</code>.</td></tr>
+      <tr><td>¿Una convalidada cuenta como aprobada?</td><td><b>El dominio</b>: <code>Kardex.siglasAprobadas()</code>.</td></tr>
+    </tbody></table>
+    <div class="panel suave"><h3>Por qué en el dominio</h3><p class="grande">«Convalidada cuenta como aprobada» es del <b>reglamento de traspasos</b>. Si mañana cambia, cambia el reglamento, no el formato del legado.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>El dominio de Inscripción ya no traduce</h3><p>Antes, las reglas hacían <code>replace('-', '')</code> para comparar con las siglas del legado. Ahora llegan traducidas: <b>el modelo del legado ya no entra al reglamento</b>.</p></div>
+    <div class="panel"><h3>Por qué cambiaron pruebas de S1 y S5</h3><p>Pasaban siglas en formato del legado (<code>'SIS111'</code>). Ahora el dominio habla solo el lenguaje de Cupo (<code>'SIS-111'</code>).</p></div>
+    <div class="panel alerta"><h3>Pruébalo</h3><p>Entra como Diego e inscríbete a <code>SIS-112-A</code>: <b>ahora entra</b>. El contrato suma esta prueba.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Un traductor que decide reglas es un traductor que miente.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 16</span></footer>
+</section>
+
+</main>
+<script>
+[].forEach.call(document.querySelectorAll('.pts'),function(e){var n=+e.getAttribute('data-n');e.innerHTML='●'.repeat(n)+'<i>'+'○'.repeat(5-n)+'</i>'});
+</script>
+<div class="progreso" id="progreso"></div>
+<nav class="ctrl" aria-label="Controles">
+  <button type="button" data-ir="-1" title="Anterior (←)">←</button>
+  <button type="button" data-ir="1" title="Siguiente (→)">→</button>
+  <button type="button" id="tema" title="Tema claro u oscuro (T)">tema</button>
+  <button type="button" id="pantalla" title="Pantalla completa (F)">⛶</button>
+</nav>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0, raiz=document.documentElement;
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function leer(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var t=leer('diapositivas-tema'); if(t) raiz.setAttribute('data-theme',t);
+  function escalar(){
+    var s=Math.min(innerWidth/1600, innerHeight/900);
+    raiz.style.setProperty('--s', s);
+  }
+  function mostrar(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('activa',k===i)});
+    document.getElementById('progreso').style.width=((i+1)/slides.length*100)+'%';
+    if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  }
+  function tema(){
+    var oscuro=raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var nuevo=oscuro?'light':'dark'; raiz.setAttribute('data-theme',nuevo); guardar('diapositivas-tema',nuevo);
+  }
+  function pantalla(){
+    if(document.fullscreenElement) document.exitFullscreen(); else if(raiz.requestFullscreen) raiz.requestFullscreen();
+  }
+  addEventListener('resize',escalar);
+  addEventListener('hashchange',function(){var n=parseInt(location.hash.slice(1),10); if(n) mostrar(n-1)});
+  addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();mostrar(i+1)}
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();mostrar(i-1)}
+    else if(k==='Home') mostrar(0);
+    else if(k==='End') mostrar(slides.length-1);
+    else if(k==='t'||k==='T') tema();
+    else if(k==='f'||k==='F') pantalla();
+  });
+  var x0=null;
+  addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>40) mostrar(dx<0?i+1:i-1);
+  });
+  [].forEach.call(document.querySelectorAll('[data-ir]'),function(b){
+    b.addEventListener('click',function(){mostrar(i+Number(b.getAttribute('data-ir')))});
+  });
+  document.getElementById('tema').addEventListener('click',tema);
+  document.getElementById('pantalla').addEventListener('click',pantalla);
+  // Cada diapositiva empieza con el texto al 122 % y lo achica de a poco hasta que cabe en 900 px (mínimo 80 %).
+  // En las diapositivas libres también tiene que caber el lienzo, para no montarse sobre el pie.
+  function ajustar(){
+    slides.forEach(function(s){
+      s.style.display="flex"; var k=1.22;
+      s.style.setProperty('--k',k);
+      var l=s.querySelector('.lienzo');
+      while((s.scrollHeight>s.clientHeight+1 || (l && l.scrollHeight>l.clientHeight+1)) && k>0.8){k=Math.round((k-0.02)*100)/100; s.style.setProperty('--k',k)}
+      s.setAttribute('data-k',k); s.style.display='';
+    });
+  }
+  var oculto=null;
+  addEventListener('mousemove',function(){
+    document.body.classList.add('mueve'); clearTimeout(oculto);
+    oculto=setTimeout(function(){document.body.classList.remove('mueve')},1800);
+  });
+  escalar();
+  ajustar();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(ajustar);
+  mostrar((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body>
+</html>
