@@ -9,6 +9,7 @@
   "scripts": {
     "datos:reiniciar": "node scripts/reiniciar-datos.js",
     "simuladores": "ts-node simuladores/index.ts",
+    "metricas": "ts-node scripts/metricas.ts",
     "start": "node scripts/reiniciar-datos.js --si-falta && nest start",
     "start:dev": "node scripts/reiniciar-datos.js --si-falta && nest start --watch",
     "build": "nest build",

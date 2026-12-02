@@ -12,5 +12,5 @@
     "strictPropertyInitialization": false,
     "noImplicitOverride": true
   },
-  "include": ["src", "test", "simuladores"]
+  "include": ["src", "test", "simuladores", "scripts"]
 }
