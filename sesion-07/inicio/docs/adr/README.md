@@ -10,3 +10,4 @@ Formato: el de Michael Nygard (2011), con dos secciones agregadas para el curso:
 | [0002](0002-persistencia-en-archivos-json.md) | Guardar los datos en archivos JSON (por ahora) | Aceptada |
 | [0003](0003-proteger-el-cupo.md) | Reservar el cupo de forma atómica antes de cobrar | Aceptada |
 | [0004](0004-integracion-con-el-sistema-academico.md) | Leer el kardex del sistema académico legado, sin modificarlo | Aceptada |
+| [0005](0005-capa-anticorrupcion.md) | Una capa anticorrupción entre Cupo y el sistema académico | Aceptada |

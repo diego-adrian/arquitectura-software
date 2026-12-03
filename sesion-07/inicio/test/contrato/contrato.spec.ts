@@ -145,6 +145,10 @@ describe('Contrato HTTP de Cupo', () => {
       expect(r.body.message).toMatch(/cupo/);
     });
 
+    it('una materia convalidada cuenta como aprobada: Diego entra a SIS-112 (desde s07)', async () => {
+      await inscribir(await e.entrar(DIEGO), ['SIS-112-A']).expect(201);
+    });
+
     it('una segunda inscripción en la misma gestión: 409', async () => {
       const token = await e.entrar(ANA);
       await inscribir(token, ['ING-101-A']).expect(201);
@@ -197,6 +201,14 @@ describe('Contrato HTTP de Cupo', () => {
       expect(r.body.codigo).toBe(ANA);
       expect(r.body.materias).toContainEqual({ sigla: 'SIS-111', nota: 71, estado: 'APROBADA', gestion: '2025-1' });
       expect(r.body.materias).toContainEqual({ sigla: 'SIS-211', nota: 45, estado: 'REPROBADA', gestion: '2026-1' });
+    });
+
+    it('traduce los estados del legado: convalidada y abandonada (desde s07)', async () => {
+      const [tokenDiego, tokenCarla] = [await e.entrar(DIEGO), await e.entrar(CARLA)];
+      const diego = await e.http().get('/api/kardex').set('authorization', `Bearer ${tokenDiego}`).expect(200);
+      expect(diego.body.materias.map((m: any) => m.estado)).toEqual(['CONVALIDADA', 'CONVALIDADA']);
+      const carla = await e.http().get('/api/kardex').set('authorization', `Bearer ${tokenCarla}`).expect(200);
+      expect(carla.body.materias).toContainEqual({ sigla: 'ING-101', nota: 0, estado: 'ABANDONADA', gestion: '2024-1' });
     });
   });
 

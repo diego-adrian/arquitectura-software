@@ -54,10 +54,10 @@ describe('Sesión 5 · Dominio', () => {
     expect(errorDe(() => crear([sis211, { ...sis211 }])).message).toBe('Elegiste dos paralelos de SIS-211');
     expect(errorDe(() => crear([sis221, grande])).message).toBe('Máximo 24 créditos por gestión (elegiste 25)');
     expect(errorDe(() => crear([sis221], { 'SIS-221-A': 25 })).tipo).toBe('conflicto');
-    expect(errorDe(() => crear([sis211, sis221], {}, ['SIS112'])).message).toMatch(/Choque de horario/);
+    expect(errorDe(() => crear([sis211, sis221], {}, ['SIS-112'])).message).toMatch(/Choque de horario/);
     expect(errorDe(() => crear([sis211])).message).toBe('Te falta aprobar SIS-112 para inscribirte a SIS-211');
 
-    const ok = crear([sis211], {}, ['SIS112']);
+    const ok = crear([sis211], {}, ['SIS-112']);
     expect(ok.aDatos()).toMatchObject({ paralelos: ['SIS-211-A'], creditos: 5, estado: 'PENDIENTE_PAGO' });
     ok.registrarPago('QR-1', 1350);
     expect(ok.aDatos()).toMatchObject({ estado: 'PAGADA', pagoId: 'QR-1', monto: 1350 });

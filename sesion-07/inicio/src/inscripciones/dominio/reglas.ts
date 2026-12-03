@@ -47,11 +47,11 @@ export function buscarChoqueDeHorario(paralelos: any[]): string | null {
   return null;
 }
 
-// `aprobadas` llega con las siglas del sistema académico (sin guion: "SIS111")
+// `aprobadas` llega con las siglas de Cupo ("SIS-111"): la capa anticorrupción ya las tradujo
 export function verificarPrerrequisitos(materias: any[], aprobadas: string[]): string | null {
   for (const materia of materias) {
     for (const pre of materia.prerrequisitos) {
-      if (!aprobadas.includes(pre.replace('-', ''))) {
+      if (!aprobadas.includes(pre)) {
         return `Te falta aprobar ${pre} para inscribirte a ${materia.sigla}`;
       }
     }

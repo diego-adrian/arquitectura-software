@@ -67,7 +67,7 @@ async function servicioConDobles(aranceles: Arancel[] = ARANCELES_VIGENTES) {
       PagosRepositorio,
       { provide: PASARELA, useValue: pasarela },
       { provide: NOTIFICADOR, useValue: notificador },
-      { provide: LECTOR_KARDEX, useValue: new KardexFalso(['SIS111', 'MAT101', 'SIS112', 'MAT102']) },
+      { provide: LECTOR_KARDEX, useValue: new KardexFalso(['SIS-111', 'MAT-101', 'SIS-112', 'MAT-102']) },
       { provide: ARANCELES, useValue: aranceles },
       { provide: RELOJ, useClass: RelojDelSistema }, // desde la Sesión 6
       { provide: CATALOGO, useExisting: OfertaRepositorio },
@@ -121,7 +121,7 @@ describe('Sesión 1 · KISS, DRY y SOLID', () => {
     expect(buscarChoqueDeHorario([{ id: 'A', horarios: lunes('07:00', '08:30') }, { id: 'B', horarios: lunes('08:30', '10:00') }])).toBeNull();
     expect(verificarCreditos(24)).toBeNull();
     expect(verificarCreditos(25)).toBe('Máximo 24 créditos por gestión (elegiste 25)');
-    expect(verificarPrerrequisitos([{ sigla: 'SIS-211', prerrequisitos: ['SIS-112'] }], ['SIS111'])).toBe(
+    expect(verificarPrerrequisitos([{ sigla: 'SIS-211', prerrequisitos: ['SIS-112'] }], ['SIS-111'])).toBe(
       'Te falta aprobar SIS-112 para inscribirte a SIS-211',
     );
   });
@@ -131,9 +131,9 @@ describe('Sesión 1 · KISS, DRY y SOLID', () => {
     expect(verificaciones).toEqual(['src/auth/sesion.guard.ts']);
     const protegidos = archivosTs('src').filter((f) => f.endsWith('.controller.ts') && fuente(f).includes('@UseGuards(SesionGuard)'));
     expect(protegidos.sort()).toEqual([
+      'src/historial/http/kardex.controller.ts',
       'src/inscripciones/http/inscripciones.controller.ts',
-      'src/kardex/kardex.controller.ts',
-      'src/oferta/oferta.controller.ts',
+      'src/inscripciones/http/oferta.controller.ts',
       'src/reportes/reportes.controller.ts',
     ]);
   });

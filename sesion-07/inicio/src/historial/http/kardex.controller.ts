@@ -1,8 +1,8 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { SesionActual } from '../auth/sesion-actual.decorator';
-import { SesionGuard } from '../auth/sesion.guard';
-import { Sesion } from '../auth/sesiones';
-import { KardexService } from './kardex.service';
+import { SesionActual } from '../../auth/sesion-actual.decorator';
+import { SesionGuard } from '../../auth/sesion.guard';
+import { Sesion } from '../../auth/sesiones';
+import { KardexService } from '../aplicacion/kardex.service';
 
 @Controller('api')
 @UseGuards(SesionGuard)

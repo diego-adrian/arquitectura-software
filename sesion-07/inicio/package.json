@@ -1,6 +1,6 @@
 {
   "name": "cupo",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Cupo: inscripción de materias (proyecto de clase, datos ficticios). Arquitectura de Software, UCB. Cada sesión del módulo mejora este sistema.",
   "author": "Adrian",
   "private": true,
@@ -16,7 +16,8 @@
     "test": "jest",
     "test:contrato": "jest --selectProjects contrato",
     "test:problemas": "jest --selectProjects problemas",
-    "test:soluciones": "jest --selectProjects soluciones"
+    "test:soluciones": "jest --selectProjects soluciones",
+    "test:caracterizacion": "jest --selectProjects caracterizacion"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -56,6 +57,14 @@
         "moduleFileExtensions": ["js", "json", "ts"],
         "rootDir": ".",
         "testMatch": ["<rootDir>/test/problemas/**/*.spec.ts"],
+        "transform": { "^.+\\.ts$": "ts-jest" },
+        "testEnvironment": "node"
+      },
+      {
+        "displayName": { "name": "caracterizacion", "color": "yellow" },
+        "moduleFileExtensions": ["js", "json", "ts"],
+        "rootDir": ".",
+        "testMatch": ["<rootDir>/test/caracterizacion/**/*.spec.ts"],
         "transform": { "^.+\\.ts$": "ts-jest" },
         "testEnvironment": "node"
       },

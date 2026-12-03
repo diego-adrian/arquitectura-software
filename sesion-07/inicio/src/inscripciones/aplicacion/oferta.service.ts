@@ -1,14 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Paralelo } from '../inscripciones/dominio/paralelo';
-import { MAX_CREDITOS } from '../inscripciones/dominio/reglas';
-import { REPO_INSCRIPCIONES, RepoInscripciones } from '../inscripciones/aplicacion/puertos/repo-inscripciones';
-import { OfertaRepositorio } from './oferta.repositorio';
+import { Paralelo } from '../dominio/paralelo';
+import { MAX_CREDITOS } from '../dominio/reglas';
+import { CATALOGO, CatalogoOferta } from './puertos/catalogo-oferta';
+import { REPO_INSCRIPCIONES, RepoInscripciones } from './puertos/repo-inscripciones';
 
-// Capa de negocio: arma la oferta de la gestión con los cupos disponibles.
+// La oferta de la gestión CON los cupos disponibles. Los cupos son de Inscripción,
+// por eso este servicio vive aquí y le pide el catálogo a Oferta académica a través de un puerto.
 @Injectable()
 export class OfertaService {
   constructor(
-    private readonly ofertaRepo: OfertaRepositorio,
+    @Inject(CATALOGO) private readonly ofertaRepo: CatalogoOferta,
     @Inject(REPO_INSCRIPCIONES) private readonly inscripcionesRepo: RepoInscripciones,
   ) {}
 
