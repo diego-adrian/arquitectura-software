@@ -249,7 +249,7 @@ code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.0
   </div>
   <div class="panel suave"><p class="grande">Un mismo inicio en cada sesión nos permite <b>aprovechar mejor el tiempo</b> y asegura que nadie se pierda lo importante.</p></div>
 </div>
-<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 17</span></footer>
+<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -280,7 +280,28 @@ code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.0
     </div>
   </div>
 </div></div>
-<footer class="pie"><span class="idea">Antes de preguntar cuántos aguanta, hay que preguntar si hace lo correcto.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 17</span></footer>
+<footer class="pie"><span class="idea">Antes de preguntar cuántos aguanta, hay que preguntar si hace lo correcto.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>Un video de TokTik se vuelve viral… y la solución es «más servidores»</h1><div class="exp">Pasamos de 2 a 10 servidores en una noche. Al día siguiente, <b>los problemas eran peores</b>.</div></div>
+  <div class="chips"><span class="chip tipo">Un experimento mental</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+    <div class="tarjeta b" style="padding:18px 22px;gap:8px"><span class="c">01 · Los likes</span><span class="h">Das like y el contador no sube</span><span class="x" style="font-size:calc(18px*var(--k))">Dos servidores leen <b style="color:var(--ink)">500</b> al mismo tiempo, cada uno suma 1 y los dos guardan <b style="color:var(--ink)">501</b>. Un like se perdió.</span></div>
+    <div class="tarjeta b" style="padding:18px 22px;gap:8px"><span class="c">02 · La sesión</span><span class="h">La app te saca sola</span><span class="x" style="font-size:calc(18px*var(--k))">Iniciaste sesión en el <b style="color:var(--ink)">servidor 1</b>. Tu siguiente pedido llega al <b style="color:var(--ink)">servidor 2</b>, que no sabe quién eres.</span></div>
+    <div class="tarjeta b" style="padding:18px 22px;gap:8px"><span class="c">03 · El video viral</span><span class="h">Tarda cada vez más en cargar</span><span class="x" style="font-size:calc(18px*var(--k))">Un millón de personas piden <b style="color:var(--ink)">el mismo video</b>, y cada vez se vuelve a buscar en la base de datos.</span></div>
+    <div class="tarjeta b" style="padding:18px 22px;gap:8px"><span class="c">04 · Los comentarios</span><span class="h">Nunca terminan de cargar</span><span class="x" style="font-size:calc(18px*var(--k))">La app pide los <b style="color:var(--ink)">300 mil comentarios</b> de una vez, aunque en la pantalla solo caben diez.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="panel alerta"><h3>Infraestructura pregunta</h3><p class="grande">«Ya les dimos 10 servidores. <b>¿Por qué está peor que con 2?</b>»</p></div>
+    <div class="panel suave"><h3>La respuesta</h3><p class="grande">Más servidores no arreglan un código que se equivoca: <b>lo multiplican</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Antes de sumar servidores, el código tiene que funcionar bien con mucha gente a la vez.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -303,7 +324,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
     <div class="panel"><h3>Lo que no es</h3><p class="grande">No es un problema de rendimiento: Cupo respondió rápido. Es un problema de <b>corrección bajo carga</b>. Más máquinas lo empeorarían.</p></div>
   </div>
 </div></div>
-<footer class="pie"><span class="idea">Escalar no es solo «más máquinas»: primero hay que ser correcto bajo carga.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 17</span></footer>
+<footer class="pie"><span class="idea">Escalar no es solo «más máquinas»: primero hay que ser correcto bajo carga.</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 18</span></footer>
 </section>
 
 <section class="slide portada">
@@ -317,7 +338,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
   </div>
   <nav class="agenda"><h2>4 partes de la clase</h2><div class="item"><span class="n">01</span><span class="t">Escalar como decisión<span class="s">Vertical, horizontal y cuándo se justifica cada técnica</span></span></div><div class="item"><span class="n">02</span><span class="t">Correcto bajo carga<span class="s">La carrera por el último cupo y la reserva atómica</span></span></div><div class="item"><span class="n">03</span><span class="t">Sin estado y rápido<span class="s">JWT, caché como decorador y paginación</span></span></div><div class="item"><span class="n">04</span><span class="t">Resultados y cierre<span class="s">Cero sobrecupo, verificado en cada build</span></span></div></nav>
 </div>
-<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 17</span></footer>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 18</span></footer>
 </section>
 
 <section class="slide separador">
@@ -328,7 +349,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
   <p class="lede">Cuándo y por qué, no cómo instalar. Cada técnica resuelve un tipo de carga y cobra su precio.</p>
   <div class="temas"><span class="chip">Vertical</span><span class="chip">Horizontal</span><span class="chip">Caché</span><span class="chip">CQRS</span><span class="chip">Réplicas</span><span class="chip">Sharding</span></div>
 </div>
-<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 17</span></footer>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -338,44 +359,127 @@ Ráfaga: 100 estudiantes al mismo tiempo
 </div>
 <div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-content:start">
   <div class="panel" style="gap:14px"><h3>Vertical · scale up</h3>
-    <svg class="dg" viewBox="0 0 600 200" style="width:100%;height:190px" role="img" aria-label="Una sola instancia que crece"><defs><marker id="m9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-      <rect x="40" y="110" width="140" height="70" rx="10" class="caja"/><text x="110" y="151" text-anchor="middle">Cupo</text>
-      <path d="M210,145 L300,145" class="flecha" marker-end="url(#m9a)"/>
-      <rect x="330" y="20" width="230" height="160" rx="12" class="acento"/><text x="445" y="96" text-anchor="middle" class="tt">Cupo</text><text x="445" y="124" text-anchor="middle" class="tc">más CPU · más memoria</text></svg>
+    <svg class="dg" viewBox="0 0 600 200" style="width:100%;height:190px" role="img" aria-label="Una sola instancia que crece hacia arriba"><defs><marker id="m9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="40" y="130" width="160" height="60" rx="10" class="caja"/><text x="120" y="166" text-anchor="middle">Cupo</text>
+      <path d="M270,188 L270,22" class="flecha a" marker-end="url(#m9a)"/><text x="250" y="110" text-anchor="end" class="tc a">crece</text>
+      <rect x="340" y="10" width="220" height="180" rx="12" class="acento"/><text x="450" y="96" text-anchor="middle" class="tt">Cupo</text><text x="450" y="124" text-anchor="middle" class="tc">más CPU · más memoria</text></svg>
     <ul class="lista"><li>Lo más simple: <b>primero, siempre</b>.</li><li>Nada cambia en el código.</li></ul>
-    <ul class="lista no"><li>Tiene techo, y es un solo punto de falla.</li></ul>
-    <p style="color:var(--muted)">En Cupo: ya alcanza para una regional.</p></div>
+    <ul class="lista no"><li>Tiene techo, y es un solo punto de falla.</li></ul></div>
   <div class="panel" style="gap:14px"><h3>Horizontal · scale out</h3>
-    <svg class="dg" viewBox="0 0 600 200" style="width:100%;height:190px" role="img" aria-label="Un balanceador reparte a tres instancias"><defs><marker id="m9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-      <rect x="20" y="70" width="160" height="60" rx="10" class="ext"/><text x="100" y="106" text-anchor="middle">balanceador</text>
-      <path d="M180,90 L340,40" class="flecha" marker-end="url(#m9b)"/><path d="M180,100 L340,100" class="flecha" marker-end="url(#m9b)"/><path d="M180,110 L340,160" class="flecha" marker-end="url(#m9b)"/>
-      <rect x="350" y="12" width="170" height="52" rx="10" class="acento"/><text x="435" y="44" text-anchor="middle">Cupo · A</text>
-      <rect x="350" y="74" width="170" height="52" rx="10" class="acento"/><text x="435" y="106" text-anchor="middle">Cupo · B</text>
-      <rect x="350" y="136" width="170" height="52" rx="10" class="acento"/><text x="435" y="168" text-anchor="middle">Cupo · C</text></svg>
+    <svg class="dg" viewBox="0 0 600 200" style="width:100%;height:190px" role="img" aria-label="Una instancia se copia hacia el costado en tres, con un balanceador encima"><defs><marker id="m9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="0" y="130" width="110" height="60" rx="10" class="caja"/><text x="55" y="166" text-anchor="middle">Cupo</text>
+      <path d="M120,160 L182,160" class="flecha a" marker-end="url(#m9b)"/><text x="151" y="146" text-anchor="middle" class="tc a">copia</text>
+      <rect x="196" y="10" width="404" height="44" rx="10" class="ext"/><text x="398" y="38" text-anchor="middle">balanceador</text>
+      <path d="M253,54 L253,128" class="linea"/><path d="M398,54 L398,128" class="linea"/><path d="M543,54 L543,128" class="linea"/>
+      <rect x="196" y="130" width="114" height="60" rx="10" class="acento"/><text x="253" y="166" text-anchor="middle">Cupo · A</text>
+      <rect x="341" y="130" width="114" height="60" rx="10" class="acento"/><text x="398" y="166" text-anchor="middle">Cupo · B</text>
+      <rect x="486" y="130" width="114" height="60" rx="10" class="acento"/><text x="543" y="166" text-anchor="middle">Cupo · C</text></svg>
     <ul class="lista"><li>Aguanta picos y sobrevive a la caída de una instancia.</li></ul>
-    <ul class="lista no"><li>Las instancias <b>no pueden guardar estado propio</b>: ni sesiones ni datos en memoria.</li></ul>
-    <p style="color:var(--muted)">En Cupo: hoy hacemos las sesiones sin estado.</p></div>
+    <ul class="lista no"><li>Las instancias <b>no pueden guardar estado propio</b>: ni sesiones ni datos en memoria.</li></ul></div>
 </div></div>
-<footer class="pie"><span class="idea">Para escalar horizontal, ninguna instancia puede recordar algo que otra necesite.</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 17</span></footer>
+<footer class="pie"><span class="idea">Para escalar horizontal, ninguna instancia puede recordar algo que otra necesite.</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 18</span></footer>
 </section>
 
 <section class="slide">
 <header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
 <div class="titular">
-  <div><h1>Seis técnicas y cuándo se justifican</h1><div class="exp">Cada una resuelve una carga distinta; ninguna es gratis</div></div>
+  <div><h1>Caché</h1><div class="exp">Guardar cerca <b>lo que se pide mucho y cambia poco</b></div></div>
+  <div class="chips"><span class="chip tipo">Técnica 3 de 6</span></div>
 </div>
-<div class="lienzo"><div style="display:flex;flex-direction:column;gap:18px;align-content:start">
-  <table class="tabla"><thead><tr><th>técnica</th><th>cuándo se justifica</th><th>qué cuesta</th><th>en Cupo</th></tr></thead><tbody>
-    <tr><td>Escalar vertical</td><td>Primero, siempre: es lo más simple.</td><td>Techo; un solo punto de falla.</td><td><span class="estado si">ya alcanza</span></td></tr>
-    <tr><td>Escalar horizontal</td><td>Picos que una máquina no aguanta, o disponibilidad.</td><td>Instancias sin estado propio.</td><td><span class="estado si">hoy · sesiones</span></td></tr>
-    <tr><td>Caché</td><td>Datos que se leen mucho y cambian poco.</td><td>Datos viejos; invalidar es difícil.</td><td><span class="estado si">hoy · catálogo</span></td></tr>
-    <tr><td>CQRS</td><td>Lecturas muy distintas o mucho más frecuentes que las escrituras.</td><td>Dos modelos que sincronizar.</td><td><span class="estado pend">consulta separada (S8)</span></td></tr>
-    <tr><td>Réplicas de lectura</td><td>Muchas más lecturas que escrituras en la base.</td><td>Leer algo que no llegó a la réplica.</td><td><span class="estado no">no con SQLite</span></td></tr>
-    <tr><td>Sharding</td><td>Datos que no caben o escrituras que una base no aguanta.</td><td>Consultas entre particiones, rebalanceo.</td><td><span class="estado no">lejos de ese tamaño</span></td></tr>
-  </tbody></table>
-  <div class="cupo"><span class="et">Orden</span><span>De arriba hacia abajo, cada técnica es <b>más cara y más rara</b>. Saltar a la última fila sin pasar por las primeras es pagar complejidad que nadie pidió.</span></div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-content:start">
+  <div class="panel" style="gap:14px"><h3>Cómo funciona</h3>
+    <svg class="dg" viewBox="0 70 700 230" style="width:100%;height:300px" role="img" aria-label="La app pide a la caché; solo si no la tiene va a la base de datos"><defs><marker id="m9d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="10" y="120" width="130" height="64" rx="10" class="caja"/><text x="75" y="158" text-anchor="middle">app</text>
+      <path d="M140,152 L232,152" class="flecha a" marker-end="url(#m9d)"/><text x="186" y="140" text-anchor="middle" class="tc a">pide</text>
+      <rect x="240" y="95" width="170" height="114" rx="12" class="acento"/><text x="325" y="148" text-anchor="middle" class="tt">caché</text><text x="325" y="176" text-anchor="middle" class="tc">en memoria</text>
+      <path d="M410,152 L552,152" class="flecha" marker-end="url(#m9d)"/><text x="481" y="140" text-anchor="middle" class="tc">si no la tiene</text>
+      <rect x="560" y="120" width="130" height="64" rx="10" class="ext"/><text x="625" y="150" text-anchor="middle">base</text><text x="625" y="172" text-anchor="middle" class="tc">lenta</text>
+      <path d="M290,209 C250,272 110,272 80,192" class="flecha a" marker-end="url(#m9d)"/><text x="185" y="292" text-anchor="middle" class="tc a">responde al instante</text></svg>
+    <p style="color:var(--muted)">La primera vez se busca en la base; las siguientes, la caché responde sola.</p></div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="tarjeta"><span class="c">Cuándo se justifica</span><span style="font-size:calc(20px*var(--k))">Muchas personas leen <b>lo mismo</b>, y ese dato casi no cambia.</span></div>
+    <div class="tarjeta b"><span class="c">Qué cuesta</span><span style="font-size:calc(20px*var(--k))">Puedes mostrar un <b>dato viejo</b>. Y decidir cuándo borrarlo (invalidar) es difícil.</span></div>
+    <div class="panel suave"><h3>Ejemplo · TokTik</h3><p class="grande">Un millón de personas piden el video viral, pero es <b>el mismo video</b>: se busca una vez y los demás lo reciben de la caché.</p></div>
+  </div>
 </div></div>
-<footer class="pie"><span class="idea">La técnica se elige por la carga que hay, no por la que se imagina.</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 17</span></footer>
+<footer class="pie"><span class="idea">Caché solo donde un dato viejo no hace daño.</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
+<div class="titular">
+  <div><h1>CQRS</h1><div class="exp"><b>Separar escribir de leer</b>: un modelo para cada trabajo</div></div>
+  <div class="chips"><span class="chip tipo">Técnica 4 de 6</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-content:start">
+  <div class="panel" style="gap:14px"><h3>Cómo funciona</h3>
+    <svg class="dg" viewBox="0 0 600 300" style="width:100%;height:320px" role="img" aria-label="Dar like escribe en el modelo de escritura; ver el feed lee del modelo de lectura, que se actualiza después"><defs><marker id="m9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="10" y="30" width="170" height="64" rx="10" class="caja"/><text x="95" y="60" text-anchor="middle">dar like</text><text x="95" y="82" text-anchor="middle" class="tc">comando</text>
+      <path d="M180,62 L262,62" class="flecha a" marker-end="url(#m9e)"/><text x="221" y="50" text-anchor="middle" class="tc a">escribe</text>
+      <rect x="270" y="24" width="240" height="76" rx="12" class="naranja"/><text x="390" y="58" text-anchor="middle">modelo de escritura</text><text x="390" y="82" text-anchor="middle" class="tc">guarda el like</text>
+      <path d="M390,100 L390,192" class="flecha" style="stroke-dasharray:6 5" marker-end="url(#m9e)"/><text x="404" y="152" class="tc">se actualiza después</text>
+      <rect x="10" y="206" width="170" height="64" rx="10" class="caja"/><text x="95" y="236" text-anchor="middle">ver el feed</text><text x="95" y="258" text-anchor="middle" class="tc">consulta</text>
+      <path d="M180,238 L262,238" class="flecha a" marker-end="url(#m9e)"/><text x="221" y="226" text-anchor="middle" class="tc a">lee</text>
+      <rect x="270" y="200" width="240" height="76" rx="12" class="acento"/><text x="390" y="234" text-anchor="middle">modelo de lectura</text><text x="390" y="258" text-anchor="middle" class="tc">el feed ya armado</text></svg>
+    <p style="color:var(--muted)">Command Query Responsibility Segregation · Greg Young, 2010.</p></div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="tarjeta"><span class="c">Cuándo se justifica</span><span style="font-size:calc(20px*var(--k))">Las lecturas son <b>muy distintas</b> de las escrituras, o mucho más frecuentes.</span></div>
+    <div class="tarjeta b"><span class="c">Qué cuesta</span><span style="font-size:calc(20px*var(--k))">Dos modelos que mantener sincronizados: la lectura puede llegar <b>unos segundos tarde</b>.</span></div>
+    <div class="panel suave"><h3>Ejemplo · TokTik</h3><p class="grande">Dar like es guardar una fila. Ver el feed es juntar videos, autores y contadores: con CQRS se lee de una tabla <b>ya armada para eso</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Escribir y leer son trabajos distintos: pueden tener modelos distintos.</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
+<div class="titular">
+  <div><h1>Réplicas de lectura</h1><div class="exp">Una base recibe las escrituras; <b>sus copias atienden las lecturas</b></div></div>
+  <div class="chips"><span class="chip tipo">Técnica 5 de 6</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-content:start">
+  <div class="panel" style="gap:14px"><h3>Cómo funciona</h3>
+    <svg class="dg" viewBox="0 0 680 300" style="width:100%;height:320px" role="img" aria-label="La base principal recibe las escrituras y las copia a tres réplicas que atienden las lecturas"><defs><marker id="m9f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <text x="120" y="40" text-anchor="middle" class="tc a">subir un video</text>
+      <path d="M120,52 L120,102" class="flecha a" marker-end="url(#m9f)"/>
+      <rect x="20" y="110" width="200" height="80" rx="12" class="acento"/><text x="120" y="146" text-anchor="middle" class="tt">principal</text><text x="120" y="172" text-anchor="middle" class="tc">recibe escrituras</text>
+      <path d="M220,140 L452,48" class="flecha" marker-end="url(#m9f)"/><path d="M220,150 L452,150" class="flecha" marker-end="url(#m9f)"/><path d="M220,160 L452,252" class="flecha" marker-end="url(#m9f)"/>
+      <text x="336" y="140" text-anchor="middle" class="tc">copia</text>
+      <rect x="460" y="14" width="210" height="64" rx="10" class="caja"/><text x="565" y="44" text-anchor="middle">réplica 1</text><text x="565" y="66" text-anchor="middle" class="tc">atiende lecturas</text>
+      <rect x="460" y="118" width="210" height="64" rx="10" class="caja"/><text x="565" y="148" text-anchor="middle">réplica 2</text><text x="565" y="170" text-anchor="middle" class="tc">atiende lecturas</text>
+      <rect x="460" y="222" width="210" height="64" rx="10" class="caja"/><text x="565" y="252" text-anchor="middle">réplica 3</text><text x="565" y="274" text-anchor="middle" class="tc">atiende lecturas</text></svg>
+    <p style="color:var(--muted)">Todas las réplicas tienen <b style="color:var(--ink)">los mismos datos</b>.</p></div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="tarjeta"><span class="c">Cuándo se justifica</span><span style="font-size:calc(20px*var(--k))">Hay <b>muchas más lecturas</b> que escrituras en la base.</span></div>
+    <div class="tarjeta b"><span class="c">Qué cuesta</span><span style="font-size:calc(20px*var(--k))">La copia llega con retraso: puedes leer algo que <b>todavía no llegó</b> a la réplica.</span></div>
+    <div class="panel suave"><h3>Ejemplo · TokTik</h3><p class="grande">Por cada video que se sube, se ven miles. Subir va a la principal; mirar se reparte entre las réplicas. Si subes un video y <b>no lo ves en tu perfil</b>, leíste de una réplica atrasada.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Las réplicas multiplican las lecturas, no las escrituras.</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
+<div class="titular">
+  <div><h1>Sharding</h1><div class="exp">Partir los datos: <b>cada base guarda solo una parte</b></div></div>
+  <div class="chips"><span class="chip tipo">Técnica 6 de 6</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-content:start">
+  <div class="panel" style="gap:14px"><h3>Cómo funciona</h3>
+    <svg class="dg" viewBox="0 0 690 300" style="width:100%;height:320px" role="img" aria-label="Un enrutador decide a qué partición va cada usuario: A–H, I–P o Q–Z"><defs><marker id="m9g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="10" y="118" width="190" height="70" rx="10" class="ext"/><text x="105" y="150" text-anchor="middle">enrutador</text><text x="105" y="172" text-anchor="middle" class="tc">¿de quién es?</text>
+      <path d="M200,145 L432,47" class="flecha a" marker-end="url(#m9g)"/><path d="M200,153 L432,153" class="flecha a" marker-end="url(#m9g)"/><path d="M200,161 L432,257" class="flecha a" marker-end="url(#m9g)"/>
+      <rect x="440" y="12" width="240" height="70" rx="10" class="acento"/><text x="560" y="43" text-anchor="middle">partición 1</text><text x="560" y="66" text-anchor="middle" class="tc">usuarios A–H</text>
+      <rect x="440" y="118" width="240" height="70" rx="10" class="acento"/><text x="560" y="149" text-anchor="middle">partición 2</text><text x="560" y="172" text-anchor="middle" class="tc">usuarios I–P</text>
+      <rect x="440" y="224" width="240" height="70" rx="10" class="acento"/><text x="560" y="255" text-anchor="middle">partición 3</text><text x="560" y="278" text-anchor="middle" class="tc">usuarios Q–Z</text></svg>
+    <p style="color:var(--muted)">A diferencia de las réplicas, aquí cada base tiene <b style="color:var(--ink)">datos distintos</b>.</p></div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="tarjeta"><span class="c">Cuándo se justifica</span><span style="font-size:calc(20px*var(--k))">Los datos <b>no caben</b> en una base, o las escrituras son más de las que una base aguanta.</span></div>
+    <div class="tarjeta b"><span class="c">Qué cuesta</span><span style="font-size:calc(20px*var(--k))">Las consultas que cruzan particiones son lentas, y <b>mover datos</b> al agregar una partición es difícil.</span></div>
+    <div class="panel suave"><h3>Ejemplo · TokTik</h3><p class="grande">«Los videos de Ana» van a una sola partición. «Los más vistos del mundo» tiene que <b>preguntar a las tres</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Réplica es copiar todo; sharding es repartir partes.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -393,7 +497,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
     <div class="panel suave"><h3>La lección</h3><p class="grande">No se elige una vez para todo el sistema: se elige <b>dato por dato</b>.</p></div>
   </div>
 </div></div>
-<footer class="pie"><span class="idea">El mismo sistema puede ser estricto con un dato y relajado con otro.</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 17</span></footer>
+<footer class="pie"><span class="idea">El mismo sistema puede ser estricto con un dato y relajado con otro.</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 18</span></footer>
 </section>
 
 <section class="slide separador">
@@ -404,7 +508,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
   <p class="lede">Por qué entran 100 en 30 cupos, y cómo la decisión del ADR-0003 lo resuelve sin hacer esperar a nadie.</p>
   <div class="temas"><span class="chip">Condición de carrera</span><span class="chip">Reserva atómica</span><span class="chip">JSON y SQLite</span><span class="chip">Medir otra vez</span></div>
 </div>
-<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 17</span></footer>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -413,76 +517,35 @@ Ráfaga: 100 estudiantes al mismo tiempo
   <div><h1>La carrera por el último cupo</h1><div class="exp">Mientras uno espera al banco, <b>otros 99 cuentan el mismo número</b></div></div>
   <div class="chips"><span class="chip tipo">Condición de carrera</span></div>
 </div>
-<div class="lienzo"><div style="display:grid;grid-template-columns:1.35fr 1fr;gap:26px;min-height:0">
-  <svg class="dg" viewBox="0 0 820 420" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Línea de tiempo: Ana y Luis cuentan 29 inscritos, los dos esperan al banco, los dos guardan y quedan 31">
-    <text x="210" y="24" text-anchor="middle" class="tc a">ANA</text><text x="610" y="24" text-anchor="middle" class="tc b">LUIS</text>
-    <path d="M410,40 L410,410" class="linea" style="stroke-dasharray:4 6"/>
-    <rect x="40" y="44" width="340" height="56" rx="10" class="caja"/><text x="210" y="78" text-anchor="middle">cuenta: 29 inscritos de 30 ✓</text>
-    <rect x="440" y="104" width="340" height="56" rx="10" class="caja"/><text x="610" y="138" text-anchor="middle">cuenta: 29 inscritos de 30 ✓</text>
-    <rect x="40" y="164" width="340" height="56" rx="10" class="ext"/><text x="210" y="198" text-anchor="middle">espera al kardex y al banco…</text>
-    <rect x="440" y="224" width="340" height="56" rx="10" class="ext"/><text x="610" y="258" text-anchor="middle">espera al kardex y al banco…</text>
-    <rect x="40" y="284" width="340" height="56" rx="10" class="acento"/><text x="210" y="318" text-anchor="middle">guarda · 30 inscritos</text>
-    <rect x="440" y="344" width="340" height="56" rx="10" class="naranja"/><text x="610" y="378" text-anchor="middle">guarda · 31 inscritos ✕</text>
+<div class="lienzo"><div style="display:grid;grid-template-rows:1fr auto;gap:18px;min-height:0">
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;min-height:0">
+  <svg class="dg" viewBox="0 0 800 410" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Línea de tiempo paso a paso: Ana y Luis cuentan 29, esperan al kardex, verifican con 29, esperan al banco y guardan; quedan 31 inscritos">
+    <text x="235" y="24" text-anchor="middle" class="tc a">ANA</text><text x="625" y="24" text-anchor="middle" class="tc b">LUIS</text>
+    <path d="M430,34 L430,404" class="linea" style="stroke-dasharray:4 6"/>
+    <path d="M52,44 L40,44 L40,288 L52,288" class="flecha b"/><text x="26" y="166" text-anchor="middle" class="tc b" transform="rotate(-90 26 166)">ventana: el 29 ya es viejo</text>
+    <rect x="70" y="40" width="330" height="40" rx="8" class="caja"/><text x="235" y="66" text-anchor="middle">① cuenta: 29 de 30</text><rect x="460" y="92" width="330" height="40" rx="8" class="caja"/><text x="625" y="118" text-anchor="middle">① cuenta: 29 de 30</text><rect x="70" y="144" width="330" height="40" rx="8" class="ext"/><text x="235" y="170" text-anchor="middle">② espera al kardex…</text><rect x="460" y="144" width="330" height="40" rx="8" class="ext"/><text x="625" y="170" text-anchor="middle">② espera al kardex…</text><rect x="70" y="196" width="330" height="40" rx="8" class="caja"/><text x="235" y="222" text-anchor="middle">③ verifica 29 &lt; 30 ✓</text><rect x="460" y="196" width="330" height="40" rx="8" class="caja"/><text x="625" y="222" text-anchor="middle">③ verifica 29 &lt; 30 ✓</text><rect x="70" y="248" width="330" height="40" rx="8" class="ext"/><text x="235" y="274" text-anchor="middle">④ espera al banco…</text><rect x="460" y="248" width="330" height="40" rx="8" class="ext"/><text x="625" y="274" text-anchor="middle">④ espera al banco…</text><rect x="70" y="300" width="330" height="40" rx="8" class="acento"/><text x="235" y="326" text-anchor="middle">⑤ guarda · 30 inscritos</text><rect x="460" y="352" width="330" height="40" rx="8" class="naranja"/><text x="625" y="378" text-anchor="middle">⑤ guarda · 31 inscritos ✕</text>
   </svg>
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <div class="panel"><h3>El orden culpable</h3><p class="grande">contar → <b>esperar al kardex</b> → <b>esperar al banco</b> → guardar</p><p>Entre contar y guardar hay dos <code>await</code>. Cada espera abre una ventana para que otro cuente lo mismo.</p></div>
-    <div class="panel alerta"><h3>Por qué la regla del dominio no basta</h3><p><code>Paralelo.verificarQueHayCupo()</code> está bien escrita, pero verifica con un número que <b>ya era viejo</b> cuando se guardó.</p></div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+<pre class="cod" style="font-size:calc(13.5px*var(--k));line-height:1.55"><span class="c">// inscripciones.service.ts · inscribir()</span>
+<span class="c">// ① cuenta los inscritos</span>
+const inscritos = repo.inscritosPorParalelo(g);
+<span class="c">// ② suelta el turno</span>
+const aprobadas = <span class="k">await</span> kardex.siglasAprobadas(c);
+<span class="c">// ③ verifica… con el número de ①</span>
+InscripcionDeGestion.crear({ inscritos, … });
+<span class="c">// ④ suelta el turno otra vez</span>
+const cobro = <span class="k">await</span> pagos.cobrar(id, monto);
+<span class="c">// ⑤ recién ahora guarda</span>
+repo.agregar(inscripcion.aDatos());</pre>
+  </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+    <div class="panel"><h3>Qué hace cada await</h3><p>Node atiende una cosa a la vez, pero en cada <code>await</code> <b>suelta el turno</b>: mientras Ana espera, Luis entra y cuenta.</p></div>
+    <div class="panel alerta"><h3>Por qué la regla no basta</h3><p><code>verificarQueHayCupo()</code> está bien: <code>29 &lt; 30</code> es cierto. Pero verifica con un número que <b>ya era viejo</b>.</p></div>
+    <div class="panel alerta"><h3>Con 100 a la vez</h3><p>Los 100 cuentan antes de que el primero guarde: todos verifican ✓ y <b>todos guardan</b>. 100 en 30 cupos.</p></div>
   </div>
 </div></div>
-<footer class="pie"><span class="idea">Una regla correcta, con un dato viejo, da un resultado incorrecto.</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 17</span></footer>
-</section>
-
-<section class="slide">
-<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 02 · Correcto bajo carga</span></header>
-<div class="titular">
-  <div><h1>Reserva atómica antes de cobrar</h1><div class="exp">La decisión del <b>ADR-0003</b>, implementada: contar y guardar en una sola operación</div></div>
-</div>
-<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
-  <div class="flujo">
-    <div class="tarjeta gris"><span class="c">1</span><span class="h">Calcular el monto</span><span class="x">Antes de reservar, para no dejar reservas huérfanas.</span></div>
-    <span class="sig">→</span>
-    <div class="tarjeta"><span class="c">2 · atómico</span><span class="h">Contar y reservar</span><span>Sin <code>await</code> en medio. Nace <code>PENDIENTE_PAGO</code> y <b>ya ocupa su lugar</b>.</span></div>
-    <span class="sig">→</span>
-    <div class="tarjeta gris"><span class="c">3</span><span class="h">Cobrar</span><span class="x">Nadie espera al banco para saber si entra.</span></div>
-    <span class="sig">→</span>
-    <div class="tarjeta"><span class="c">4a</span><span class="h">PAGADA</span><span>Si el cobro sale bien.</span></div>
-    <span class="sig">·</span>
-    <div class="tarjeta b"><span class="c">4b</span><span class="h">Liberar</span><span>Si el cobro falla.</span></div>
-  </div>
-  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px">
-    <table class="tabla"><thead><tr><th>adaptador</th><th>cómo logra la atomicidad</th><th>alcance</th></tr></thead><tbody>
-      <tr><td>JSON</td><td>Un bloque síncrono sin <code>await</code>: Node atiende una cosa a la vez.</td><td>Un proceso</td></tr>
-      <tr><td>SQLite</td><td><code>BEGIN IMMEDIATE</code> toma el candado de escritura de la base.</td><td>Varios procesos, mismo archivo</td></tr>
-    </tbody></table>
-    <div class="panel suave"><h3>La regla sigue en el dominio</h3><p>El repositorio no sabe qué es un cupo: recibe una función <code>verificar</code> y la ejecuta <b>dentro</b> de la operación atómica. Quien verifica sigue siendo <code>Paralelo</code>.</p></div>
-  </div>
-</div></div>
-<footer class="pie"><span class="idea">Decidir en la Sesión 3 hizo que hoy no haya nada que discutir: solo implementar.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 17</span></footer>
-</section>
-
-<section class="slide">
-<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 02 · Correcto bajo carga</span></header>
-<div class="titular">
-  <div><h1>Medir otra vez</h1><div class="exp">La misma ráfaga, antes y después de la reserva atómica</div></div>
-</div>
-<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-content:start">
-  <div style="display:flex;flex-direction:column;gap:10px">
-    <span class="estado no" style="align-self:flex-start">antes</span>
-<pre class="cod" style="font-size:calc(18px*var(--k))">  aceptadas (201):            <span style="color:#F59A93">100</span>
-  rechazadas por cupo (409):  0
-  inscritos al final:         <span style="color:#F59A93">100</span>
-  SOBRECUPO:                  <span style="color:#F59A93">70</span></pre>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:10px">
-    <span class="estado si" style="align-self:flex-start">después</span>
-<pre class="cod" style="font-size:calc(18px*var(--k))">  aceptadas (201):            <span style="color:#8BD3A6">30</span>
-  rechazadas por cupo (409):  <span style="color:#8BD3A6">70</span>
-  inscritos al final:         <span style="color:#8BD3A6">30</span>
-  SOBRECUPO:                  <span style="color:#8BD3A6">0</span></pre>
-  </div>
-  <div class="panel suave" style="grid-column:1/-1"><h3>Se verifica en cada build</h3><p class="grande">Las pruebas corren la carrera con <b>los dos adaptadores</b>, comprueban que un cobro fallido <b>libera el cupo</b> y lanzan una ráfaga de 60 estudiantes por 10 cupos. Si alguien rompe la atomicidad, el build falla.</p></div>
-</div></div>
-<footer class="pie"><span class="idea">30 aceptadas, 70 rechazadas, 0 sobrecupo.</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 17</span></footer>
+<footer class="pie"><span class="idea">Una regla correcta, con un dato viejo, da un resultado incorrecto.</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 18</span></footer>
 </section>
 
 <section class="slide separador">
@@ -493,7 +556,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
   <p class="lede">Ahora sí: preparar Cupo para varias instancias y dejar de leer del disco lo que casi no cambia.</p>
   <div class="temas"><span class="chip">JWT</span><span class="chip">Caché como decorador</span><span class="chip">Paginación</span></div>
 </div>
-<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 17</span></footer>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -507,33 +570,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
 </div>
 <dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>En Cupo</dt><dd>La librería oficial <code>@nestjs/jwt</code>. Para seguridad <b>no se inventa</b>: se usa lo probado.</dd></div><div class="dato"><dt>El secreto</dt><dd>Se valida al arrancar: con menos de 32 caracteres, Cupo no arranca. En producción, sin <code>JWT_SECRET</code>, tampoco.</dd></div><div class="dato"><dt>Gana</dt><dd>Dos instancias detrás de un balanceador: el token de A sirve en B. Una prueba lo verifica.</dd></div><div class="dato no"><dt>Paga</dt><dd>Un JWT <b>no se puede cerrar</b> antes de que venza sin una lista de revocación. Es el ADR que propusiste en la Sesión 3.</dd></div></dl>
 <div class="cupo"><span class="et">Cuidado</span><span>El contenido de un JWT está codificado, <b>no cifrado</b>: cualquiera lo lee. Nunca se guarda ahí nada secreto.</span></div>
-<footer class="pie"><span class="idea">Sin estado en la instancia, cualquier instancia puede atender a cualquiera.</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 17</span></footer>
-</section>
-
-<section class="slide">
-<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 03 · Sin estado y rápido</span></header>
-<div class="titular">
-  <div><h1>Caché para lo que casi no cambia</h1><div class="exp"><code>CatalogoEnCache</code>: el patrón <b>decorador</b>, a escala de arquitectura</div></div>
-</div>
-<div class="lienzo"><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-content:start">
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <svg class="dg" viewBox="0 0 720 220" style="width:100%;height:200px" role="img" aria-label="El caso de uso pide el catálogo; el decorador con caché envuelve al catálogo original">
-      <defs><marker id="m9c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-      <rect x="0" y="115" width="150" height="60" rx="10" class="caja"/><text x="75" y="151" text-anchor="middle">caso de uso</text>
-      <path d="M150,145 L222,145" class="flecha" marker-end="url(#m9c)"/><text x="75" y="200" text-anchor="middle" class="tc">pide CATALOGO</text>
-      <rect x="230" y="10" width="490" height="200" rx="14" class="acento"/><text x="256" y="46" class="tt" style="font-size:19px">CatalogoEnCache</text><text x="256" y="72" class="tc">guarda 60 s · usa el Reloj</text>
-      <path d="M262,145 L412,145" class="flecha" marker-end="url(#m9c)"/><text x="337" y="133" text-anchor="middle" class="tc">si venció</text>
-      <rect x="420" y="100" width="280" height="90" rx="10" class="caja"/><text x="560" y="140" text-anchor="middle">catálogo original</text><text x="560" y="166" text-anchor="middle" class="tc">lee oferta.json</text>
-    </svg>
-    <div class="panel"><h3>El decorador y LSP</h3><p>Implementa el <b>mismo puerto</b> y envuelve al original. Quien usa <code>CATALOGO</code> no sabe si hay caché. Si no cumpliera el puerto, se rompería en silencio: la idea de la Sesión 1, a escala de arquitectura.</p></div>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <blockquote class="cita">«Solo hay dos cosas difíciles en informática: invalidar la caché y ponerle nombre a las cosas.»<footer>Atribuida a Phil Karlton</footer></blockquote>
-    <div class="panel alerta"><h3>Por qué no cacheamos los cupos</h3><p class="grande">Porque ahí manda la consistencia: <b>un cupo desactualizado es un sobrecupo</b>. Caché solo donde un dato viejo no hace daño.</p></div>
-    <div class="panel suave"><h3>Y páginas para lo que crece</h3><p>El reporte de ocupación crece con cada paralelo nuevo: ahora <b>se pide de a páginas</b>.</p></div>
-  </div>
-</div></div>
-<footer class="pie"><span class="idea">Una caché bien puesta es invisible; una mal puesta es un error que nadie ve venir.</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 17</span></footer>
+<footer class="pie"><span class="idea">Sin estado en la instancia, cualquier instancia puede atender a cualquiera.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -569,7 +606,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
     </div>
   </div>
 </div></div>
-<footer class="pie"><span class="idea">Correcto primero, rápido después.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 17</span></footer>
+<footer class="pie"><span class="idea">Correcto primero, rápido después.</span><span class="num"><span class="sello">iSAQB · SEI</span>17 / 18</span></footer>
 </section>
 
 <section class="slide">
@@ -596,7 +633,7 @@ Ráfaga: 100 estudiantes al mismo tiempo
     <p style="color:var(--muted)">Lectura: Kleppmann · <i>DDIA</i>, cap. 1 y 8.</p>
   </div>
 </div></div>
-<footer class="pie"><span class="idea">Escalar no es solo «más máquinas»: primero hay que ser correcto bajo carga.</span><span class="num"><span class="sello">iSAQB · SEI</span>17 / 17</span></footer>
+<footer class="pie"><span class="idea">Escalar no es solo «más máquinas»: primero hay que ser correcto bajo carga.</span><span class="num"><span class="sello">iSAQB · SEI</span>18 / 18</span></footer>
 </section>
 </main>
 <script>
