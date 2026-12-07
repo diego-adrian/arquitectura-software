@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sesión 9 · Escalabilidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Diapositivas de la sesión. Lienzo fijo de 1600×900 que se escala a la ventana; mismos tokens que guias/assets/guia.css. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --sunk:#E8ECF0; --ink:#14202B; --muted:#56636F; --line:#D5DCE3;
+  --a:#0E6A86; --a-soft:#DCEEF4; --b:#A84D1A; --b-soft:#F6E7DD;
+  --ok:#2A7A4B; --ok-soft:#DFF1E6; --warn:#9A6A12; --warn-soft:#F7EDD6; --bad:#BC322B; --bad-soft:#F8E0DE;
+  --stage:#DDE3E9;
+  --f-body:sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-weight:300;overflow:hidden}
+b,strong{font-weight:500}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.08em .32em;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+
+.deck{position:fixed;inset:0}
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  transform:scale(var(--s,1));background:var(--bg);display:none;flex-direction:column;
+  padding:44px 72px 34px;gap:22px;overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.18)}
+.slide.activa{display:flex}
+
+/* barra superior y pie */
+.barra{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:15px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.barra .marca{display:flex;gap:14px;align-items:center}
+.barra .punto{width:10px;height:10px;border-radius:50%;background:var(--a)}
+.pie{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:30px;
+  border-top:1px solid var(--line);padding-top:16px;font-size:20px;color:var(--muted)}
+.pie .idea{color:var(--ink);font-weight:400}
+.pie .idea::before{content:"→ ";color:var(--a);font-family:var(--f-mono)}
+.pie .num{font-family:var(--f-mono);font-size:15px;white-space:nowrap}
+.pie .sello{color:var(--a);letter-spacing:.08em;margin-right:18px;padding-right:18px;border-right:1px solid var(--line)}
+
+/* portada */
+.portada{justify-content:flex-start}
+.portada .cuerpo{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:64px;align-items:center}
+.portada h1{font-size:88px;line-height:1.02;font-weight:700;margin:14px 0 26px;letter-spacing:-.015em;text-wrap:balance}
+.portada .lede{font-size:28px;line-height:1.45;color:var(--muted);max-width:30ch}
+.portada .ses{font-family:var(--f-mono);font-size:20px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px 34px;display:flex;flex-direction:column;gap:6px}
+.agenda h2{font-family:var(--f-mono);font-size:15px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.agenda .item{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.agenda .item:first-of-type{border-top:0}
+.agenda .n{font-family:var(--f-mono);font-size:22px;color:var(--a)}
+.agenda .t{font-size:27px;font-weight:600;line-height:1.2}
+.agenda .s{display:block;font-size:18px;font-weight:300;color:var(--muted);margin-top:2px}
+.ficha{display:flex;gap:0;margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-width:820px}
+.ficha div{flex:1;padding:14px 18px;border-left:1px solid var(--line)}
+.ficha div:first-child{border-left:0}
+.ficha dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ficha dd{margin:4px 0 0;font-size:20px;font-weight:400}
+
+/* concepto: los tamaños de texto se multiplican por --k, que el script baja si el contenido no cabe */
+.slide{--k:1}
+.titular{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.titular h1{font-size:calc(68px*var(--k));font-weight:700;line-height:1;margin:0;letter-spacing:-.015em}
+.titular .exp{font-size:calc(26px*var(--k));color:var(--muted);margin-top:10px}
+.titular .exp b{color:var(--ink)}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.chip{font-family:var(--f-mono);font-size:15px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.chip.tipo{background:var(--a-soft);color:var(--a);border-color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.chip.origen{font-size:17px}
+
+.cuerpo{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.cuerpo.solo{grid-template-columns:1fr}
+.col{display:flex;flex-direction:column;gap:16px}
+.defin{margin:0;font-size:calc(28px*var(--k));line-height:1.4;font-weight:300}
+.defin b{font-weight:500}
+.cita{margin:0;border-left:4px solid var(--a);padding:2px 0 2px 22px;font-size:calc(21px*var(--k));line-height:1.45;font-style:italic}
+.cita footer{font-style:normal;font-family:var(--f-mono);font-size:calc(14px*var(--k));color:var(--muted);margin-top:8px;letter-spacing:.03em}
+
+.piezas{display:grid;gap:8px}
+.pieza{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:calc(18.5px*var(--k));line-height:1.32}
+.pieza .k{font-family:var(--f-mono);font-size:1.25em;font-weight:500;color:var(--a);margin-right:8px}
+.pieza .h{font-weight:500}
+.pieza .x{display:block;color:var(--muted);margin-top:2px}
+
+.datos{display:grid;gap:12px;margin:0}
+.dato{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 16px;font-size:calc(18.5px*var(--k));line-height:1.42}
+.dato dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--a);margin-bottom:6px}
+.dato dd{margin:0}
+.dato.no{border-top-color:var(--b)}
+.dato.no dt{color:var(--b)}
+
+.cupo{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;background:var(--a-soft);border-radius:12px;padding:14px 22px;font-size:calc(19.5px*var(--k));line-height:1.45}
+.cupo .et{font-family:var(--f-mono);font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--a);padding-top:5px;white-space:nowrap}
+
+/* diapositivas libres (diapositivas-cupo.html): diagramas SVG que heredan los tokens, paneles, tablas y código */
+.lienzo{flex:1;min-height:0;display:grid;gap:28px}
+.lienzo svg{width:100%;height:100%;display:block;overflow:visible}
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:19px;font-weight:400}
+.dg .tt{font-size:22px;font-weight:600}
+.dg .tg{font-size:30px;font-weight:700}
+.dg .tm{fill:var(--muted);font-size:15.5px;font-weight:300}
+.dg .tc{font-family:var(--f-mono);font-size:14px;fill:var(--muted)}
+.dg .tc.a{fill:var(--a)}
+.dg .tc.b{fill:var(--b)}
+.dg .caja{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg .acento{fill:var(--a-soft);stroke:var(--a);stroke-width:2}
+.dg .ext{fill:var(--sunk);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:6 5}
+.dg .naranja{fill:var(--b-soft);stroke:var(--b);stroke-width:1.5}
+.dg .ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2}
+.dg .linea{stroke:var(--muted);stroke-width:1.6;fill:none}
+.dg .flecha{stroke:var(--muted);stroke-width:1.8;fill:none}
+.dg .flecha.a{stroke:var(--a)}
+.dg .flecha.b{stroke:var(--b)}
+.dg .punta{fill:var(--muted)} .dg .punta.a{fill:var(--a)} .dg .punta.b{fill:var(--b)}
+.dg .barra-dato{fill:var(--a)}
+.dg .barra-dato:hover{opacity:.8}
+.dg .eje{stroke:var(--line);stroke-width:1.5}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-size:calc(17px*var(--k));line-height:1.42}
+.panel h3,.lienzo h3{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--a);margin:0}
+.panel p{margin:0}
+.filas{display:flex;flex-direction:column}
+.fila{display:grid;grid-template-columns:var(--cols,1fr 2fr);gap:14px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.fila:first-child{border-top:0}
+.fila .m{color:var(--muted)}
+.fila>code{justify-self:start}
+.pasos{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.paso{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--k));line-height:1.38}
+.paso .n{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.paso .h{font-size:calc(19px*var(--k));font-weight:600}
+.paso code{font-size:.78em}
+.reglas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.regla{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:calc(16.5px*var(--k));line-height:1.38;display:flex;flex-direction:column;gap:4px}
+.regla .h{font-weight:600;font-size:calc(19px*var(--k))}
+.regla .c{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.cod{background:#14202B;color:#E4EBF1;border-radius:12px;padding:18px 22px;font-family:var(--f-mono);font-size:calc(15px*var(--k));line-height:1.6;margin:0;white-space:pre}
+.cod .c{color:#7F8E9B}
+.cod .k{color:#7CC4DD}
+.metodo{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:6px;background:var(--a-soft);color:var(--a)}
+.metodo.post{background:var(--b-soft);color:var(--b)}
+.metodo.del{background:var(--bad-soft);color:var(--bad)}
+
+/* presentaciones de clase (claseNN.py): separadores de parte, tablas, listas y tarjetas */
+.separador .cuerpo-sep{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px}
+.separador .parte{font-family:var(--f-mono);font-size:22px;color:var(--a);letter-spacing:.1em;text-transform:uppercase}
+.separador h1{font-size:104px;line-height:1;font-weight:700;margin:0;letter-spacing:-.02em}
+.separador .lede{font-size:30px;line-height:1.45;color:var(--muted);margin:0;max-width:44ch}
+.separador .temas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.separador .chip{font-size:17px;padding:8px 16px}
+.tabla{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;font-size:calc(17px*var(--k));line-height:1.4}
+.tabla th{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:11px 16px;background:var(--sunk)}
+.tabla td{padding:calc(10px*var(--k)) 16px;border-top:1px solid var(--line);vertical-align:top}
+.tabla td:first-child{font-weight:500}
+.tabla .k{font-family:var(--f-mono);font-size:1.2em;color:var(--a)}
+.tabla .m{color:var(--muted)}
+.estado{font-family:var(--f-mono);font-size:calc(14px*var(--k));padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.estado.si{background:var(--ok-soft);color:var(--ok)}
+.estado.no{background:var(--bad-soft);color:var(--bad)}
+.estado.pend{background:var(--warn-soft);color:var(--warn)}
+.lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(10px*var(--k))}
+.lista li{padding-left:30px;position:relative}
+.lista li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-family:var(--f-mono);font-weight:500}
+.lista.no li::before{content:"✕";color:var(--bad)}
+.lista.num{counter-reset:n}
+.lista.num li{padding-left:40px}
+.lista.num li::before{counter-increment:n;content:counter(n,decimal-leading-zero);color:var(--a)}
+.panel.suave{background:var(--a-soft);border-color:transparent}
+.panel.alerta{background:var(--b-soft);border-color:transparent}
+.panel.alerta h3{color:var(--b)}
+.panel .ticket{font-family:var(--f-mono);font-size:13px;color:var(--muted);letter-spacing:.06em}
+.panel .cita{font-size:calc(19px*var(--k))}
+.panel .grande{font-size:calc(22px*var(--k));line-height:1.4}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;
+  padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:calc(16px*var(--k));line-height:1.4}
+.tarjeta .h{font-size:calc(21px*var(--k));font-weight:600}
+.tarjeta .c{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.06em;text-transform:uppercase}
+.tarjeta .x{color:var(--muted)}
+.tarjeta.b{border-top-color:var(--b)} .tarjeta.b .c{color:var(--b)}
+.tarjeta.gris{border-top-color:var(--line)} .tarjeta.gris .c{color:var(--muted)}
+.flujo{display:flex;align-items:stretch;gap:0}
+.flujo .tarjeta{flex:1}
+.flujo .sig{display:flex;align-items:center;padding:0 10px;color:var(--a);font-family:var(--f-mono);font-size:24px}
+
+/* controles en pantalla */
+/* los controles aparecen al mover el mouse y se esconden solos, para no tapar la diapositiva */
+.ctrl{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;opacity:0;transition:opacity .3s;z-index:5}
+.ctrl:hover,.ctrl:focus-within,body.mueve .ctrl{opacity:1}
+.ctrl button{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.progreso{position:fixed;left:0;bottom:0;height:3px;background:var(--a);transition:width .25s;z-index:4}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--bg)}
+  .deck{position:static}
+  .slide{position:relative;left:auto;top:auto;margin:0;transform:none;display:flex;box-shadow:none;break-after:page}
+  .ctrl,.progreso{display:none}
+}
+
+/* sesión 2: puntos de valoración en la comparativa de estilos */
+.pts{font-family:var(--f-mono);color:var(--a);letter-spacing:2px;white-space:nowrap;font-size:1.05em}
+.pts i{font-style:normal;color:var(--line)}
+.tabla-pts td{white-space:nowrap}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Acuerdos de clase</span></header>
+<div class="titular">
+  <div><h1>Nuestro ritual de inicio</h1><div class="exp">Tres acuerdos que repetiremos <b>al comenzar cada sesión</b>, para que todo el grupo arranque al mismo tiempo y con la misma información.</div></div>
+  <div class="chips"><span class="chip tipo">Cada clase</span></div>
+</div>
+<div class="lienzo" style="grid-template-rows:1fr auto;gap:22px">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">01 · Inicio puntual</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">7:10</span>
+      <span class="h" style="font-size:28px">Comenzamos a las 7:10 en punto</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Los primeros minutos son de tolerancia para que todos los compañeros lleguen; a las 7:10 damos inicio a la clase.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">02 · Repositorio y LMS</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">LMS</span>
+      <span class="h" style="font-size:28px">Revisión del repositorio y el LMS</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Revisamos juntos el repositorio del curso y el LMS: actividades, lecturas y entregas de la sesión, para que todos lleguen preparados.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">03 · Asistencia</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">✓</span>
+      <span class="h" style="font-size:28px">Llamar lista</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Cerramos el inicio llamando lista, conforme a las disposiciones de la administración académica.</span>
+    </div>
+  </div>
+  <div class="panel suave"><p class="grande">Un mismo inicio en cada sesión nos permite <b>aprovechar mejor el tiempo</b> y asegura que nadie se pierda lo importante.</p></div>
+</div>
+<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Repaso</span></header>
+<div class="titular">
+  <div><h1>Dónde quedamos</h1><div class="exp">La Sesión 8 hizo que una falla del correo no tumbe la inscripción. Hoy, que <b>100 estudiantes a la vez</b> tampoco la tumben.</div></div>
+  <div class="chips"><span class="chip tipo">Sesión 8</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:16px">
+    <div class="tarjeta"><span class="c">Eventos</span><span class="h">Avisar en vez de pedir</span><span>Si el correo falla, la inscripción responde 201.</span></div>
+    <div class="tarjeta"><span class="c">Consultas</span><span class="h">Leer sin poder escribir</span><span>Reportes ve solo <code>ConsultaDeInscripciones</code>.</span></div>
+    <div class="tarjeta"><span class="c">Contratos</span><span class="h">El consumidor manda</span><span><code>/api/v2/oferta</code>, verificada por la app móvil.</span></div>
+    <div class="panel"><h3>La evidencia</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Pruebas</span><b class="mono">98 → 105</b></div>
+        <div class="fila"><span>Problemas</span><b class="mono">10 → 9</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel alerta">
+    <h3>Bajo carga, Cupo se equivoca · D10 y D11</h3>
+    <div class="filas" style="--cols:300px 1fr">
+      <div class="fila"><span>El cupo</span><span>Revisa, espera al banco y recién guarda: con 100 a la vez, <b>entran las 100 en 30 cupos</b>.</span></div>
+      <div class="fila"><span>Las sesiones</span><span>Viven en un <code>Map</code> del proceso: con dos instancias, el token de una <b>no sirve en la otra</b>.</span></div>
+      <div class="fila"><span>La oferta</span><span>Cada petición lee <code>oferta.json</code> del disco.</span></div>
+      <div class="fila"><span>El reporte</span><span>Devuelve todos los paralelos de una vez.</span></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Antes de preguntar cuántos aguanta, hay que preguntar si hace lo correcto.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>El día 1 de inscripciones, en miniatura</h1><div class="exp"><code>pnpm rafaga</code>: 100 estudiantes al mismo tiempo por <b>30 cupos</b> de SIS-111-A</div></div>
+  <div class="chips"><span class="chip tipo">Evidencia real</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:start">
+<pre class="cod" style="font-size:calc(19px*var(--k))"><span class="c">$ pnpm rafaga</span>
+Ráfaga: 100 estudiantes al mismo tiempo
+        por 30 cupos de SIS-111-A
+  aceptadas (201):            <span style="color:#F59A93">100</span>
+  rechazadas por cupo (409):  0
+  otras respuestas:           0
+  inscritos al final:         <span style="color:#F59A93">100</span>
+  SOBRECUPO:                  <span style="color:#F59A93">70</span></pre>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel alerta"><h3>Lo que significa</h3><p class="grande"><b>70 estudiantes pagaron</b> por un lugar que no existe. El escenario (A, A) del árbol de utilidad falla de la peor forma.</p></div>
+    <div class="panel"><h3>Lo que no es</h3><p class="grande">No es un problema de rendimiento: Cupo respondió rápido. Es un problema de <b>corrección bajo carga</b>. Más máquinas lo empeorarían.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Escalar no es solo «más máquinas»: primero hay que ser correcto bajo carga.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 17</span></footer>
+</section>
+
+<section class="slide portada">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Unidad 4 · Atributos de calidad en profundidad</span></header>
+<div class="cuerpo">
+  <div>
+    <div class="ses">Arquitectura de Software · Sesión 09</div>
+    <h1>Escalabilidad</h1>
+    <p class="lede">100 estudiantes, 30 cupos: que entren exactamente 30. Correcto primero, rápido después, y sin estado para poder crecer.</p>
+    <dl class="ficha"><div><dt>Duración</dt><dd>3 horas</dd></div><div><dt>Caso de estudio</dt><dd>Cupo · NestJS</dd></div><div><dt>Lectura</dt><dd>Kleppmann · DDIA 1, 5 y 7</dd></div></dl>
+  </div>
+  <nav class="agenda"><h2>4 partes de la clase</h2><div class="item"><span class="n">01</span><span class="t">Escalar como decisión<span class="s">Vertical, horizontal y cuándo se justifica cada técnica</span></span></div><div class="item"><span class="n">02</span><span class="t">Correcto bajo carga<span class="s">La carrera por el último cupo y la reserva atómica</span></span></div><div class="item"><span class="n">03</span><span class="t">Sin estado y rápido<span class="s">JWT, caché como decorador y paginación</span></span></div><div class="item"><span class="n">04</span><span class="t">Resultados y cierre<span class="s">Cero sobrecupo, verificado en cada build</span></span></div></nav>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 17</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 01</div>
+  <h1>Escalar como decisión</h1>
+  <p class="lede">Cuándo y por qué, no cómo instalar. Cada técnica resuelve un tipo de carga y cobra su precio.</p>
+  <div class="temas"><span class="chip">Vertical</span><span class="chip">Horizontal</span><span class="chip">Caché</span><span class="chip">CQRS</span><span class="chip">Réplicas</span><span class="chip">Sharding</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
+<div class="titular">
+  <div><h1>Vertical u horizontal</h1><div class="exp">Una máquina más grande, o <b>más máquinas</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-content:start">
+  <div class="panel" style="gap:14px"><h3>Vertical · scale up</h3>
+    <svg class="dg" viewBox="0 0 600 200" style="width:100%;height:190px" role="img" aria-label="Una sola instancia que crece"><defs><marker id="m9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="40" y="110" width="140" height="70" rx="10" class="caja"/><text x="110" y="151" text-anchor="middle">Cupo</text>
+      <path d="M210,145 L300,145" class="flecha" marker-end="url(#m9a)"/>
+      <rect x="330" y="20" width="230" height="160" rx="12" class="acento"/><text x="445" y="96" text-anchor="middle" class="tt">Cupo</text><text x="445" y="124" text-anchor="middle" class="tc">más CPU · más memoria</text></svg>
+    <ul class="lista"><li>Lo más simple: <b>primero, siempre</b>.</li><li>Nada cambia en el código.</li></ul>
+    <ul class="lista no"><li>Tiene techo, y es un solo punto de falla.</li></ul>
+    <p style="color:var(--muted)">En Cupo: ya alcanza para una regional.</p></div>
+  <div class="panel" style="gap:14px"><h3>Horizontal · scale out</h3>
+    <svg class="dg" viewBox="0 0 600 200" style="width:100%;height:190px" role="img" aria-label="Un balanceador reparte a tres instancias"><defs><marker id="m9b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="20" y="70" width="160" height="60" rx="10" class="ext"/><text x="100" y="106" text-anchor="middle">balanceador</text>
+      <path d="M180,90 L340,40" class="flecha" marker-end="url(#m9b)"/><path d="M180,100 L340,100" class="flecha" marker-end="url(#m9b)"/><path d="M180,110 L340,160" class="flecha" marker-end="url(#m9b)"/>
+      <rect x="350" y="12" width="170" height="52" rx="10" class="acento"/><text x="435" y="44" text-anchor="middle">Cupo · A</text>
+      <rect x="350" y="74" width="170" height="52" rx="10" class="acento"/><text x="435" y="106" text-anchor="middle">Cupo · B</text>
+      <rect x="350" y="136" width="170" height="52" rx="10" class="acento"/><text x="435" y="168" text-anchor="middle">Cupo · C</text></svg>
+    <ul class="lista"><li>Aguanta picos y sobrevive a la caída de una instancia.</li></ul>
+    <ul class="lista no"><li>Las instancias <b>no pueden guardar estado propio</b>: ni sesiones ni datos en memoria.</li></ul>
+    <p style="color:var(--muted)">En Cupo: hoy hacemos las sesiones sin estado.</p></div>
+</div></div>
+<footer class="pie"><span class="idea">Para escalar horizontal, ninguna instancia puede recordar algo que otra necesite.</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
+<div class="titular">
+  <div><h1>Seis técnicas y cuándo se justifican</h1><div class="exp">Cada una resuelve una carga distinta; ninguna es gratis</div></div>
+</div>
+<div class="lienzo"><div style="display:flex;flex-direction:column;gap:18px;align-content:start">
+  <table class="tabla"><thead><tr><th>técnica</th><th>cuándo se justifica</th><th>qué cuesta</th><th>en Cupo</th></tr></thead><tbody>
+    <tr><td>Escalar vertical</td><td>Primero, siempre: es lo más simple.</td><td>Techo; un solo punto de falla.</td><td><span class="estado si">ya alcanza</span></td></tr>
+    <tr><td>Escalar horizontal</td><td>Picos que una máquina no aguanta, o disponibilidad.</td><td>Instancias sin estado propio.</td><td><span class="estado si">hoy · sesiones</span></td></tr>
+    <tr><td>Caché</td><td>Datos que se leen mucho y cambian poco.</td><td>Datos viejos; invalidar es difícil.</td><td><span class="estado si">hoy · catálogo</span></td></tr>
+    <tr><td>CQRS</td><td>Lecturas muy distintas o mucho más frecuentes que las escrituras.</td><td>Dos modelos que sincronizar.</td><td><span class="estado pend">consulta separada (S8)</span></td></tr>
+    <tr><td>Réplicas de lectura</td><td>Muchas más lecturas que escrituras en la base.</td><td>Leer algo que no llegó a la réplica.</td><td><span class="estado no">no con SQLite</span></td></tr>
+    <tr><td>Sharding</td><td>Datos que no caben o escrituras que una base no aguanta.</td><td>Consultas entre particiones, rebalanceo.</td><td><span class="estado no">lejos de ese tamaño</span></td></tr>
+  </tbody></table>
+  <div class="cupo"><span class="et">Orden</span><span>De arriba hacia abajo, cada técnica es <b>más cara y más rara</b>. Saltar a la última fila sin pasar por las primeras es pagar complejidad que nadie pidió.</span></div>
+</div></div>
+<footer class="pie"><span class="idea">La técnica se elige por la carga que hay, no por la que se imagina.</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 01 · Escalar como decisión</span></header>
+<div class="titular">
+  <div><h1>Consistencia contra disponibilidad</h1><div class="exp">Una sola pregunta decide la técnica: <b>¿cuánto puede estar desactualizado este dato?</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+    <div class="tarjeta b" style="padding:22px 26px;gap:12px"><span class="c">El cupo · manda la consistencia</span><span class="h" style="font-size:calc(26px*var(--k))">Nada de desactualizado</span><span class="grande" style="font-size:calc(20px*var(--k))">Un cupo viejo es un sobrecupo. Preferimos <b>rechazar con 409</b> antes que aceptar de más.</span><span class="x">Sin caché. Reserva atómica.</span></div>
+    <div class="tarjeta" style="padding:22px 26px;gap:12px"><span class="c">El catálogo · manda la disponibilidad</span><span class="h" style="font-size:calc(26px*var(--k))">Un minuto, sin problema</span><span class="grande" style="font-size:calc(20px*var(--k))">Si alguien ve una oferta de hace 50 segundos, <b>no pasa nada</b>: casi no cambia.</span><span class="x">Caché de 60 segundos.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:22px">
+    <div class="panel"><h3>El teorema CAP · Eric Brewer, 2000</h3><p>Si la red se parte, un sistema distribuido tiene que elegir entre <b>responder</b> (disponibilidad) o <b>responder bien</b> (consistencia). No se tienen las dos a la vez durante la partición.</p></div>
+    <div class="panel suave"><h3>La lección</h3><p class="grande">No se elige una vez para todo el sistema: se elige <b>dato por dato</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El mismo sistema puede ser estricto con un dato y relajado con otro.</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 17</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 02</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 02</div>
+  <h1>Correcto bajo carga</h1>
+  <p class="lede">Por qué entran 100 en 30 cupos, y cómo la decisión del ADR-0003 lo resuelve sin hacer esperar a nadie.</p>
+  <div class="temas"><span class="chip">Condición de carrera</span><span class="chip">Reserva atómica</span><span class="chip">JSON y SQLite</span><span class="chip">Medir otra vez</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 02 · Correcto bajo carga</span></header>
+<div class="titular">
+  <div><h1>La carrera por el último cupo</h1><div class="exp">Mientras uno espera al banco, <b>otros 99 cuentan el mismo número</b></div></div>
+  <div class="chips"><span class="chip tipo">Condición de carrera</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.35fr 1fr;gap:26px;min-height:0">
+  <svg class="dg" viewBox="0 0 820 420" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Línea de tiempo: Ana y Luis cuentan 29 inscritos, los dos esperan al banco, los dos guardan y quedan 31">
+    <text x="210" y="24" text-anchor="middle" class="tc a">ANA</text><text x="610" y="24" text-anchor="middle" class="tc b">LUIS</text>
+    <path d="M410,40 L410,410" class="linea" style="stroke-dasharray:4 6"/>
+    <rect x="40" y="44" width="340" height="56" rx="10" class="caja"/><text x="210" y="78" text-anchor="middle">cuenta: 29 inscritos de 30 ✓</text>
+    <rect x="440" y="104" width="340" height="56" rx="10" class="caja"/><text x="610" y="138" text-anchor="middle">cuenta: 29 inscritos de 30 ✓</text>
+    <rect x="40" y="164" width="340" height="56" rx="10" class="ext"/><text x="210" y="198" text-anchor="middle">espera al kardex y al banco…</text>
+    <rect x="440" y="224" width="340" height="56" rx="10" class="ext"/><text x="610" y="258" text-anchor="middle">espera al kardex y al banco…</text>
+    <rect x="40" y="284" width="340" height="56" rx="10" class="acento"/><text x="210" y="318" text-anchor="middle">guarda · 30 inscritos</text>
+    <rect x="440" y="344" width="340" height="56" rx="10" class="naranja"/><text x="610" y="378" text-anchor="middle">guarda · 31 inscritos ✕</text>
+  </svg>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>El orden culpable</h3><p class="grande">contar → <b>esperar al kardex</b> → <b>esperar al banco</b> → guardar</p><p>Entre contar y guardar hay dos <code>await</code>. Cada espera abre una ventana para que otro cuente lo mismo.</p></div>
+    <div class="panel alerta"><h3>Por qué la regla del dominio no basta</h3><p><code>Paralelo.verificarQueHayCupo()</code> está bien escrita, pero verifica con un número que <b>ya era viejo</b> cuando se guardó.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Una regla correcta, con un dato viejo, da un resultado incorrecto.</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 02 · Correcto bajo carga</span></header>
+<div class="titular">
+  <div><h1>Reserva atómica antes de cobrar</h1><div class="exp">La decisión del <b>ADR-0003</b>, implementada: contar y guardar en una sola operación</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div class="flujo">
+    <div class="tarjeta gris"><span class="c">1</span><span class="h">Calcular el monto</span><span class="x">Antes de reservar, para no dejar reservas huérfanas.</span></div>
+    <span class="sig">→</span>
+    <div class="tarjeta"><span class="c">2 · atómico</span><span class="h">Contar y reservar</span><span>Sin <code>await</code> en medio. Nace <code>PENDIENTE_PAGO</code> y <b>ya ocupa su lugar</b>.</span></div>
+    <span class="sig">→</span>
+    <div class="tarjeta gris"><span class="c">3</span><span class="h">Cobrar</span><span class="x">Nadie espera al banco para saber si entra.</span></div>
+    <span class="sig">→</span>
+    <div class="tarjeta"><span class="c">4a</span><span class="h">PAGADA</span><span>Si el cobro sale bien.</span></div>
+    <span class="sig">·</span>
+    <div class="tarjeta b"><span class="c">4b</span><span class="h">Liberar</span><span>Si el cobro falla.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px">
+    <table class="tabla"><thead><tr><th>adaptador</th><th>cómo logra la atomicidad</th><th>alcance</th></tr></thead><tbody>
+      <tr><td>JSON</td><td>Un bloque síncrono sin <code>await</code>: Node atiende una cosa a la vez.</td><td>Un proceso</td></tr>
+      <tr><td>SQLite</td><td><code>BEGIN IMMEDIATE</code> toma el candado de escritura de la base.</td><td>Varios procesos, mismo archivo</td></tr>
+    </tbody></table>
+    <div class="panel suave"><h3>La regla sigue en el dominio</h3><p>El repositorio no sabe qué es un cupo: recibe una función <code>verificar</code> y la ejecuta <b>dentro</b> de la operación atómica. Quien verifica sigue siendo <code>Paralelo</code>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Decidir en la Sesión 3 hizo que hoy no haya nada que discutir: solo implementar.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 02 · Correcto bajo carga</span></header>
+<div class="titular">
+  <div><h1>Medir otra vez</h1><div class="exp">La misma ráfaga, antes y después de la reserva atómica</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado no" style="align-self:flex-start">antes</span>
+<pre class="cod" style="font-size:calc(18px*var(--k))">  aceptadas (201):            <span style="color:#F59A93">100</span>
+  rechazadas por cupo (409):  0
+  inscritos al final:         <span style="color:#F59A93">100</span>
+  SOBRECUPO:                  <span style="color:#F59A93">70</span></pre>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado si" style="align-self:flex-start">después</span>
+<pre class="cod" style="font-size:calc(18px*var(--k))">  aceptadas (201):            <span style="color:#8BD3A6">30</span>
+  rechazadas por cupo (409):  <span style="color:#8BD3A6">70</span>
+  inscritos al final:         <span style="color:#8BD3A6">30</span>
+  SOBRECUPO:                  <span style="color:#8BD3A6">0</span></pre>
+  </div>
+  <div class="panel suave" style="grid-column:1/-1"><h3>Se verifica en cada build</h3><p class="grande">Las pruebas corren la carrera con <b>los dos adaptadores</b>, comprueban que un cobro fallido <b>libera el cupo</b> y lanzan una ráfaga de 60 estudiantes por 10 cupos. Si alguien rompe la atomicidad, el build falla.</p></div>
+</div></div>
+<footer class="pie"><span class="idea">30 aceptadas, 70 rechazadas, 0 sobrecupo.</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 17</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 03</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 03</div>
+  <h1>Sin estado y rápido</h1>
+  <p class="lede">Ahora sí: preparar Cupo para varias instancias y dejar de leer del disco lo que casi no cambia.</p>
+  <div class="temas"><span class="chip">JWT</span><span class="chip">Caché como decorador</span><span class="chip">Paginación</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 03 · Sin estado y rápido</span></header>
+<div class="titular">
+  <div><h1>Sesiones sin estado</h1><div class="exp"><b>JSON Web Token</b> · cualquier instancia verifica cualquier token</div></div>
+  <div class="chips"><span class="chip tipo">Estándar</span><span class="chip origen">RFC 7519 · 2015</span></div>
+</div>
+<div class="cuerpo">
+  <p class="defin">Un JWT lleva adentro quién es el usuario y su rol, <b>firmado con un secreto</b>. Cualquier instancia que tenga el secreto verifica la firma <b>sin preguntarle a nadie</b>: ya no hace falta recordar sesiones.</p><div class="col"><div class="piezas" style="grid-template-columns:1fr"><div class="pieza"><span class="k">1</span><span class="h">Encabezado</span><span class="x">El algoritmo de la firma.</span></div><div class="pieza"><span class="k">2</span><span class="h">Contenido</span><span class="x">Quién es, su rol y cuándo vence (2 horas). Se lee, no se oculta.</span></div><div class="pieza"><span class="k">3</span><span class="h">Firma</span><span class="x">Prueba que nadie cambió el contenido.</span></div></div></div>
+</div>
+<dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>En Cupo</dt><dd>La librería oficial <code>@nestjs/jwt</code>. Para seguridad <b>no se inventa</b>: se usa lo probado.</dd></div><div class="dato"><dt>El secreto</dt><dd>Se valida al arrancar: con menos de 32 caracteres, Cupo no arranca. En producción, sin <code>JWT_SECRET</code>, tampoco.</dd></div><div class="dato"><dt>Gana</dt><dd>Dos instancias detrás de un balanceador: el token de A sirve en B. Una prueba lo verifica.</dd></div><div class="dato no"><dt>Paga</dt><dd>Un JWT <b>no se puede cerrar</b> antes de que venza sin una lista de revocación. Es el ADR que propusiste en la Sesión 3.</dd></div></dl>
+<div class="cupo"><span class="et">Cuidado</span><span>El contenido de un JWT está codificado, <b>no cifrado</b>: cualquiera lo lee. Nunca se guarda ahí nada secreto.</span></div>
+<footer class="pie"><span class="idea">Sin estado en la instancia, cualquier instancia puede atender a cualquiera.</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 03 · Sin estado y rápido</span></header>
+<div class="titular">
+  <div><h1>Caché para lo que casi no cambia</h1><div class="exp"><code>CatalogoEnCache</code>: el patrón <b>decorador</b>, a escala de arquitectura</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <svg class="dg" viewBox="0 0 720 220" style="width:100%;height:200px" role="img" aria-label="El caso de uso pide el catálogo; el decorador con caché envuelve al catálogo original">
+      <defs><marker id="m9c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="0" y="115" width="150" height="60" rx="10" class="caja"/><text x="75" y="151" text-anchor="middle">caso de uso</text>
+      <path d="M150,145 L222,145" class="flecha" marker-end="url(#m9c)"/><text x="75" y="200" text-anchor="middle" class="tc">pide CATALOGO</text>
+      <rect x="230" y="10" width="490" height="200" rx="14" class="acento"/><text x="256" y="46" class="tt" style="font-size:19px">CatalogoEnCache</text><text x="256" y="72" class="tc">guarda 60 s · usa el Reloj</text>
+      <path d="M262,145 L412,145" class="flecha" marker-end="url(#m9c)"/><text x="337" y="133" text-anchor="middle" class="tc">si venció</text>
+      <rect x="420" y="100" width="280" height="90" rx="10" class="caja"/><text x="560" y="140" text-anchor="middle">catálogo original</text><text x="560" y="166" text-anchor="middle" class="tc">lee oferta.json</text>
+    </svg>
+    <div class="panel"><h3>El decorador y LSP</h3><p>Implementa el <b>mismo puerto</b> y envuelve al original. Quien usa <code>CATALOGO</code> no sabe si hay caché. Si no cumpliera el puerto, se rompería en silencio: la idea de la Sesión 1, a escala de arquitectura.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <blockquote class="cita">«Solo hay dos cosas difíciles en informática: invalidar la caché y ponerle nombre a las cosas.»<footer>Atribuida a Phil Karlton</footer></blockquote>
+    <div class="panel alerta"><h3>Por qué no cacheamos los cupos</h3><p class="grande">Porque ahí manda la consistencia: <b>un cupo desactualizado es un sobrecupo</b>. Caché solo donde un dato viejo no hace daño.</p></div>
+    <div class="panel suave"><h3>Y páginas para lo que crece</h3><p>El reporte de ocupación crece con cada paralelo nuevo: ahora <b>se pide de a páginas</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Una caché bien puesta es invisible; una mal puesta es un error que nadie ve venir.</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 04 · Resultados</span></header>
+<div class="titular">
+  <div><h1>Los 5 pasos y lo que se midió</h1><div class="exp">Medir, ser correcto, quitar el estado, acelerar lo que se justifica y verificar</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div class="pasos" style="grid-template-columns:repeat(5,1fr)">
+    <div class="paso"><span class="n">Paso 1</span><span class="h">Medir</span><span><code>pnpm rafaga</code>: sobrecupo 70.</span></div>
+    <div class="paso"><span class="n">Paso 2</span><span class="h">Reserva</span><span>Atómica, antes de cobrar: sobrecupo 0.</span></div>
+    <div class="paso"><span class="n">Paso 3</span><span class="h">JWT</span><span>Sesiones sin estado, secreto validado.</span></div>
+    <div class="paso"><span class="n">Paso 4</span><span class="h">Caché</span><span>Catálogo cada 60 s; reporte paginado.</span></div>
+    <div class="paso"><span class="n">Paso 5</span><span class="h">Cierre</span><span>Carreras y ráfagas en cada build.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:24px">
+    <table class="tabla"><thead><tr><th>medida</th><th>inicio</th><th>solución</th></tr></thead><tbody>
+      <tr><td>Sobrecupo en la ráfaga de 100 por 30</td><td class="mono" style="color:var(--bad)">70</td><td class="mono" style="color:var(--ok);font-weight:500">0</td></tr>
+      <tr><td>¿El token de A sirve en B?</td><td class="mono" style="color:var(--bad)">no</td><td class="mono" style="color:var(--ok);font-weight:500">sí</td></tr>
+      <tr><td>Lecturas de <code>oferta.json</code></td><td class="mono" style="color:var(--bad)">cada petición</td><td class="mono" style="color:var(--ok);font-weight:500">1 por minuto</td></tr>
+      <tr><td>Reporte de ocupación</td><td class="mono" style="color:var(--bad)">todo junto</td><td class="mono" style="color:var(--ok);font-weight:500">paginado</td></tr>
+      <tr><td>Si el cobro falla, el cupo</td><td class="mono" style="color:var(--bad)">—</td><td class="mono" style="color:var(--ok);font-weight:500">se libera</td></tr>
+    </tbody></table>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="panel"><h3>La evidencia</h3>
+        <div class="filas" style="--cols:1fr auto">
+          <div class="fila"><span>Pruebas en total</span><b class="mono">105 → 111</b></div>
+          <div class="fila"><span>Pruebas de soluciones</span><b class="mono">51 → 59</b></div>
+          <div class="fila"><span>Problemas pendientes</span><b class="mono">9 → 7</b></div>
+        </div>
+      </div>
+      <div class="panel alerta"><h3>Lo que sigue pendiente</h3><p>El monto lo manda el navegador y la pasarela no tiene timeout (Sesión 10).</p></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Correcto primero, rápido después.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 9 · Escalabilidad</span><span>Parte 04 · Cierre</span></header>
+<div class="titular">
+  <div><h1>Cierre</h1><div class="exp">Lo que nos llevamos y lo que viene</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-content:start">
+  <div class="panel">
+    <h3>Ideas clave</h3>
+    <ul class="lista num">
+      <li>Antes de «cuántos aguanta», <b>¿hace lo correcto bajo carga?</b></li>
+      <li>Vertical primero; horizontal exige instancias <b>sin estado</b>.</li>
+      <li>Una regla correcta con un <b>dato viejo</b> da un resultado incorrecto.</li>
+      <li>Contar y reservar en una <b>operación atómica</b>.</li>
+      <li>Consistencia o disponibilidad se elige <b>dato por dato</b>.</li>
+      <li>Caché solo donde un dato viejo <b>no hace daño</b>.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3>Próxima sesión</h3>
+    <p class="grande"><b>Bs 1 por 13 créditos, y un banco que no contesta</b></p>
+    <p>Seguridad y resiliencia: fronteras de confianza, amenazas con STRIDE, y timeout, reintento y disyuntor frente a la pasarela.</p>
+    <p style="color:var(--muted)">Lectura: Kleppmann · <i>DDIA</i>, cap. 1 y 8.</p>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Escalar no es solo «más máquinas»: primero hay que ser correcto bajo carga.</span><span class="num"><span class="sello">iSAQB · SEI</span>17 / 17</span></footer>
+</section>
+</main>
+<script>
+[].forEach.call(document.querySelectorAll('.pts'),function(e){var n=+e.getAttribute('data-n');e.innerHTML='●'.repeat(n)+'<i>'+'○'.repeat(5-n)+'</i>'});
+</script>
+<div class="progreso" id="progreso"></div>
+<nav class="ctrl" aria-label="Controles">
+  <button type="button" data-ir="-1" title="Anterior (←)">←</button>
+  <button type="button" data-ir="1" title="Siguiente (→)">→</button>
+  <button type="button" id="tema" title="Tema claro u oscuro (T)">tema</button>
+  <button type="button" id="pantalla" title="Pantalla completa (F)">⛶</button>
+</nav>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0, raiz=document.documentElement;
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function leer(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var t=leer('diapositivas-tema'); if(t) raiz.setAttribute('data-theme',t);
+  function escalar(){
+    var s=Math.min(innerWidth/1600, innerHeight/900);
+    raiz.style.setProperty('--s', s);
+  }
+  function mostrar(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('activa',k===i)});
+    document.getElementById('progreso').style.width=((i+1)/slides.length*100)+'%';
+    if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  }
+  function tema(){
+    var oscuro=raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var nuevo=oscuro?'light':'dark'; raiz.setAttribute('data-theme',nuevo); guardar('diapositivas-tema',nuevo);
+  }
+  function pantalla(){
+    if(document.fullscreenElement) document.exitFullscreen(); else if(raiz.requestFullscreen) raiz.requestFullscreen();
+  }
+  addEventListener('resize',escalar);
+  addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();mostrar(i+1)}
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();mostrar(i-1)}
+    else if(k==='Home') mostrar(0);
+    else if(k==='End') mostrar(slides.length-1);
+    else if(k==='t'||k==='T') tema();
+    else if(k==='f'||k==='F') pantalla();
+  });
+  var x0=null;
+  addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>40) mostrar(dx<0?i+1:i-1);
+  });
+  [].forEach.call(document.querySelectorAll('[data-ir]'),function(b){
+    b.addEventListener('click',function(){mostrar(i+Number(b.getAttribute('data-ir')))});
+  });
+  document.getElementById('tema').addEventListener('click',tema);
+  document.getElementById('pantalla').addEventListener('click',pantalla);
+  // Cada diapositiva empieza con el texto al 122 % y lo achica de a poco hasta que cabe en 900 px (mínimo 80 %).
+  // En las diapositivas libres también tiene que caber el lienzo, para no montarse sobre el pie.
+  function ajustar(){
+    slides.forEach(function(s){
+      s.style.display="flex"; var k=1.22;
+      s.style.setProperty('--k',k);
+      var l=s.querySelector('.lienzo');
+      while((s.scrollHeight>s.clientHeight+1 || (l && l.scrollHeight>l.clientHeight+1)) && k>0.8){k=Math.round((k-0.02)*100)/100; s.style.setProperty('--k',k)}
+      s.setAttribute('data-k',k); s.style.display='';
+    });
+  }
+  var oculto=null;
+  addEventListener('mousemove',function(){
+    document.body.classList.add('mueve'); clearTimeout(oculto);
+    oculto=setTimeout(function(){document.body.classList.remove('mueve')},1800);
+  });
+  escalar();
+  ajustar();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(ajustar);
+  mostrar((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body>
+</html>
