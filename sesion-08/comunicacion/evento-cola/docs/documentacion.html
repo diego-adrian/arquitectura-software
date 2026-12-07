@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Evento y cola · SNS → SQS con LocalStack — Documentación técnica</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 18mm 20mm 18mm;
+    @bottom-left {
+      content: "Evento y cola · SNS → SQS con LocalStack";
+      font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: #8a8797;
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: #8a8797;
+    }
+  }
+  @page :first {
+    margin: 0;
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  :root {
+    --ink: #1c1a24;
+    --muted: #5d5a6b;
+    --faint: #8a8797;
+    --line: #e4e1ec;
+    --soft: #f6f4fa;
+    --accent: #6b2fd6;
+    --accent-2: #9b6bf2;
+    --accent-soft: #efe8fd;
+    --code-bg: #17151f;
+    --code-ink: #e9e6f2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  code, pre, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* ---------- Portada ---------- */
+  .cover {
+    height: 297mm;
+    width: 210mm;
+    position: relative;
+    overflow: hidden;
+    background: #14111c;
+    color: #f3f0fa;
+    padding: 30mm 22mm 22mm;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+  }
+  .cover .graph-bg { position: absolute; right: -14mm; top: 40mm; width: 138mm; opacity: .9; }
+  .cover .kicker {
+    font-size: 9pt; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--accent-2); font-weight: 600;
+  }
+  .cover h1 {
+    font-size: 40pt; line-height: 1.05; margin: 8mm 0 5mm; font-weight: 750; letter-spacing: -.02em;
+    max-width: 120mm;
+  }
+  .cover h1 span { color: var(--accent-2); }
+  .cover .sub { font-size: 13pt; color: #c9c3d9; max-width: 115mm; line-height: 1.45; }
+  .cover .spacer { flex: 1; }
+  .cover .toc {
+    border-top: 1px solid #3a3350; padding-top: 6mm; margin-bottom: 10mm;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 10mm; font-size: 10pt;
+  }
+  .cover .toc div { display: flex; gap: 4mm; color: #d8d2e8; }
+  .cover .toc b { color: var(--accent-2); font-weight: 600; min-width: 6mm; }
+  .cover .meta {
+    display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between;
+    font-size: 8.5pt; color: #a59fb8; border-top: 1px solid #3a3350; padding-top: 5mm;
+  }
+  .cover .meta strong { display: block; color: #f3f0fa; font-size: 10pt; font-weight: 600; margin-top: 1mm; }
+
+  /* ---------- Contenido ---------- */
+  section { page-break-before: always; }
+  section.flow { page-break-before: auto; }
+  h2 {
+    font-size: 20pt; margin: 0 0 2mm; letter-spacing: -.01em; font-weight: 720;
+    display: flex; align-items: baseline; gap: 4mm;
+  }
+  h2 .num { color: var(--accent); font-size: 13pt; font-weight: 650; }
+  .lead { color: var(--muted); font-size: 11pt; margin: 0 0 7mm; padding-bottom: 5mm; border-bottom: 2px solid var(--accent); }
+  h3 { font-size: 12pt; margin: 7mm 0 2mm; font-weight: 680; color: var(--ink); break-after: avoid; }
+  h3 .n { color: var(--accent); margin-right: 2mm; font-weight: 600; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  strong { font-weight: 650; }
+  code { background: var(--accent-soft); color: #4a1fa0; padding: .3mm 1.2mm; border-radius: 1mm; font-size: 8.8pt; }
+
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--soft);
+    padding: 4mm 5mm; border-radius: 0 2mm 2mm 0; margin: 4mm 0; break-inside: avoid;
+  }
+  .callout .t { font-weight: 650; color: var(--accent); font-size: 9pt; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 1mm; }
+  .callout p:last-child { margin: 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 3mm 0; }
+  .card {
+    border: 1px solid var(--line); border-radius: 2.5mm; padding: 4mm 4.5mm; break-inside: avoid; background: #fff;
+  }
+  .card .k { font-size: 8pt; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 650; }
+  .card h4 { margin: 1mm 0 1.5mm; font-size: 11pt; }
+  .card p { margin: 0; color: var(--muted); font-size: 9.3pt; }
+  .card .ex { margin-top: 2mm; font-size: 8.6pt; color: var(--faint); font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font-size: 9.2pt; break-inside: avoid; }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 1.6mm 2.5mm;
+  }
+  td { border-bottom: 1px solid var(--line); padding: 1.6mm 2.5mm; vertical-align: top; }
+  td:first-child { font-weight: 600; }
+  .yes { color: #1f7a4d; font-weight: 600; }
+  .no { color: #a33a3a; font-weight: 600; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 2.5mm;
+    padding: 3.2mm 4.5mm; font-size: 8.3pt; line-height: 1.5; margin: 2mm 0 3.5mm;
+    white-space: pre-wrap; break-inside: avoid;
+  }
+  pre .c { color: #8c85a3; }
+  pre .kw { color: #c9a2ff; }
+  pre .ty { color: #7fd6c2; }
+  pre .s { color: #f2c88f; }
+  pre .p { color: #9b95b0; }
+  .code-label { font-size: 8pt; color: var(--faint); margin-bottom: -1mm; font-family: "SF Mono", Menlo, monospace; }
+
+  figure { margin: 4mm 0 5mm; break-inside: avoid; }
+  figure .frame { border: 1px solid var(--line); border-radius: 3mm; padding: 5mm; background: #fcfbfe; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 2mm; }
+  figcaption b { color: var(--ink); }
+  svg text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  svg .mono { font-family: "SF Mono", Menlo, monospace; }
+
+  .tree { font-size: 9pt; }
+  .steps { list-style: none; padding: 0; margin: 2mm 0; counter-reset: s; }
+  .steps li {
+    counter-increment: s; position: relative; padding: 0 0 3.5mm 11mm; margin: 0; break-inside: avoid;
+  }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: -.3mm;
+    width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .steps li::after {
+    content: ""; position: absolute; left: 3.15mm; top: 6.8mm; bottom: .5mm; width: .3mm; background: var(--line);
+  }
+  .steps li:last-child::after { display: none; }
+  .steps li b { display: block; }
+  .steps li span { color: var(--muted); font-size: 9.2pt; }
+  .steps pre { margin: 1.2mm 0 0; padding: 2.4mm 4mm; }
+  .steps li { padding-bottom: 2.8mm; }
+
+  .chain { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3mm; margin: 2mm 0 3mm; }
+  .chain .st { border: 1px solid var(--line); border-radius: 2mm; padding: 2.5mm 2.8mm; position: relative; background: #fff; break-inside: avoid; }
+  .chain .st:not(:last-child)::after {
+    content: "→"; position: absolute; right: -2.4mm; top: 50%; transform: translate(50%, -50%);
+    color: var(--accent); font-weight: 700; font-size: 10pt;
+  }
+  .chain .st i { font-style: normal; display: inline-flex; width: 5mm; height: 5mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 7.5pt; font-weight: 700; align-items: center; justify-content: center; }
+  .chain .st b { display: block; font-family: "SF Mono", Menlo, monospace; font-size: 7.4pt; margin: 1.5mm 0 1mm; overflow-wrap: anywhere; color: var(--ink); }
+  .chain .st span { display: block; font-size: 8pt; color: var(--muted); line-height: 1.4; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+  .avoid { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================= PORTADA ================= -->
+<div class="cover">
+  <svg class="graph-bg" style="top:122mm; right:10mm; width:112mm" viewBox="0 55 400 330" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g stroke="#6b4bb0" stroke-width="1.6" fill="none" opacity=".75">
+      <line x1="60" y1="210" x2="160" y2="210"/>
+      <line x1="200" y1="210" x2="290" y2="90"/>
+      <line x1="200" y1="210" x2="290" y2="210"/>
+      <line x1="200" y1="210" x2="290" y2="330"/>
+    </g>
+    <circle cx="40" cy="210" r="20" fill="#14111c" stroke="#9b6bf2" stroke-width="2"/>
+    <circle cx="40" cy="210" r="7" fill="#9b6bf2"/>
+    <circle cx="190" cy="210" r="30" fill="#14111c" stroke="#9b6bf2" stroke-width="2"/>
+    <g fill="#14111c" stroke="#9b6bf2" stroke-width="2">
+      <rect x="290" y="70" width="90" height="40" rx="6"/>
+      <rect x="290" y="190" width="90" height="40" rx="6"/>
+      <rect x="290" y="310" width="90" height="40" rx="6"/>
+    </g>
+    <g stroke="#6b4bb0" stroke-width="1.4">
+      <line x1="312" y1="74" x2="312" y2="106"/><line x1="334" y1="74" x2="334" y2="106"/><line x1="356" y1="74" x2="356" y2="106"/>
+      <line x1="312" y1="194" x2="312" y2="226"/><line x1="334" y1="194" x2="334" y2="226"/><line x1="356" y1="194" x2="356" y2="226"/>
+      <line x1="312" y1="314" x2="312" y2="346"/><line x1="334" y1="314" x2="334" y2="346"/><line x1="356" y1="314" x2="356" y2="346"/>
+    </g>
+    <g font-size="11" fill="#a99bd0" font-family="-apple-system, Helvetica Neue, Arial">
+      <text x="40" y="250" text-anchor="middle">Publica</text>
+      <text x="190" y="214" text-anchor="middle" fill="#c9b6f5" font-weight="700">SNS</text>
+      <text x="335" y="128" text-anchor="middle">cola-correo</text>
+      <text x="335" y="248" text-anchor="middle">cola-sms</text>
+      <text x="335" y="368" text-anchor="middle">cola-reportes</text>
+    </g>
+  </svg>
+
+  <div class="kicker">Documentación técnica · v1.0</div>
+  <h1>Evento<br><span>y cola</span><br>SNS → SQS</h1>
+  <p class="sub">Introducción a tópicos y colas, stack tecnológico, arquitectura y guía de puesta en marcha de un fan-out SNS → 3 SQS emulado con LocalStack en Docker.</p>
+
+  <div class="spacer"></div>
+
+  <div class="toc">
+    <div><b>01</b> Eventos y colas</div>
+    <div><b>03</b> Arquitectura del fan-out</div>
+    <div><b>02</b> Stack tecnológico</div>
+    <div><b>04</b> Cómo levantar el proyecto</div>
+  </div>
+
+  <div class="meta">
+    <div>Autor<strong>Adrian Barra</strong></div>
+    <div>Módulo<strong>Sesión 08 · Comunicación</strong></div>
+    <div>Fecha<strong>4 de diciembre de 2026</strong></div>
+    <div>Endpoint<strong>localhost:4566</strong></div>
+  </div>
+</div>
+
+<!-- ================= 1. INTRODUCCIÓN ================= -->
+<section style="page-break-before: auto">
+  <h2><span class="num">01</span> Eventos y colas</h2>
+  <p class="lead">Un tópico avisa que algo pasó; cada interesado tiene su propia cola donde el aviso espera hasta que lo procese.</p>
+
+  <h3><span class="n">1.1</span>¿Qué son SNS y SQS?</h3>
+  <p><strong>Amazon SNS</strong> (<em>Simple Notification Service</em>) es un servicio de <strong>publicación/suscripción</strong>: quien publica envía un mensaje a un <strong>tópico</strong> y SNS lo <strong>empuja</strong> a todos los suscriptores del tópico. Quien publica no sabe quiénes son ni cuántos hay.</p>
+  <p><strong>Amazon SQS</strong> (<em>Simple Queue Service</em>) es un servicio de <strong>colas de mensajes</strong>: los mensajes se guardan en la cola hasta que un consumidor los <strong>pide</strong>, los procesa y los borra. Si el consumidor está caído, los mensajes esperan; no se pierden.</p>
+
+  <div class="callout">
+    <div class="t">Analogía · El megáfono y los buzones</div>
+    <p>Secretaría anuncia por megáfono: <em>«Diego se inscribió a SIS-112»</em>. Eso es el tópico: se dice <strong>una vez</strong>. Cada oficina interesada (Correo, SMS, Reportes) tiene un <strong>buzón</strong> donde queda anotado el aviso. Si la oficina de SMS está cerrada, el aviso la espera en su buzón; las demás no se enteran ni se retrasan.</p>
+  </div>
+
+  <h3><span class="n">1.2</span>¿Por qué combinarlos? El patrón fan-out</h3>
+  <p>Un tópico solo, sin colas, entrega en el momento: si un suscriptor no está, ese aviso se pierde. Una cola sola tiene un único destino. Al <strong>suscribir una cola por consumidor</strong> a un tópico se obtiene lo mejor de los dos: se publica una vez, <strong>cada consumidor recibe su propia copia</strong> y la procesa a su ritmo. Es lo que le faltaba al bus en memoria de Cupo (diapositivas 10 y 11).</p>
+
+  <h3><span class="n">1.3</span>Conceptos clave</h3>
+  <div class="grid-4">
+    <div class="card">
+      <div class="k">Tópico · Topic</div>
+      <h4>El «megáfono»</h4>
+      <p>Canal de SNS con nombre del hecho que anuncia. Se identifica por un ARN.</p>
+      <div class="ex">arn:aws:sns:us-east-1:000000000000:inscripcion-confirmada</div>
+    </div>
+    <div class="card">
+      <div class="k">Cola · Queue</div>
+      <h4>El «buzón»</h4>
+      <p>Guarda los mensajes hasta que un consumidor los lee y los borra. Una cola por consumidor.</p>
+      <div class="ex">cola-correo · cola-sms · cola-reportes</div>
+    </div>
+    <div class="card">
+      <div class="k">Suscripción · Subscription</div>
+      <h4>El «cable»</h4>
+      <p>Une un tópico con un destino (aquí, una cola SQS). Agregar un consumidor es agregar una suscripción, sin tocar a quien publica.</p>
+      <div class="ex">sns subscribe --protocol sqs --notification-endpoint &lt;arn-cola&gt;</div>
+    </div>
+    <div class="card">
+      <div class="k">Mensaje · Message</div>
+      <h4>El «aviso» en su sobre</h4>
+      <p>Lo que se publica. Al llegar a la cola, SNS lo envuelve en un sobre JSON con metadatos; tu contenido va en el campo <code>Message</code>.</p>
+      <div class="ex">{"estudiante":"Diego","materia":"SIS-112"}</div>
+    </div>
+  </div>
+
+  <h3><span class="n">1.4</span>SNS frente a SQS</h3>
+  <table>
+    <thead><tr><th style="width:24%">Aspecto</th><th style="width:38%">SNS · tópico</th><th>SQS · cola</th></tr></thead>
+    <tbody>
+      <tr><td>Modelo</td><td>Publicación/suscripción</td><td>Cola punto a punto</td></tr>
+      <tr><td>Entrega</td><td>Empuja (<em>push</em>) a cada suscriptor</td><td>El consumidor pide (<em>pull</em>) los mensajes</td></tr>
+      <tr><td>Si nadie escucha</td><td class="no">El mensaje no se guarda</td><td class="yes">Queda en la cola (4 días por defecto, hasta 14)</td></tr>
+      <tr><td>Varios receptores</td><td>Cada suscriptor recibe una copia</td><td>Los consumidores compiten: cada mensaje lo procesa uno</td></tr>
+      <tr><td>Fallas</td><td>Política de reintentos de entrega</td><td>Vuelve a ser visible y se reintenta; tras N fallas, a la DLQ</td></tr>
+      <tr><td>Entrega y orden</td><td colspan="2">Al menos una vez y sin orden garantizado (versiones estándar): el consumidor debe ser <strong>idempotente</strong>. Las variantes FIFO garantizan orden.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= 2. STACK ================= -->
+<section>
+  <h2><span class="num">02</span> Stack tecnológico</h2>
+  <p class="lead">Los servicios de AWS emulados en un contenedor local: sin cuenta de AWS, sin costos y con las mismas APIs.</p>
+
+  <h3><span class="n">2.1</span>Componentes</h3>
+  <table>
+    <thead><tr><th style="width:21%">Componente</th><th style="width:22%">Tecnología</th><th style="width:12%">Versión</th><th>Rol en el proyecto</th></tr></thead>
+    <tbody>
+      <tr><td>Contenedores</td><td>Docker (OrbStack o Docker Desktop)</td><td class="mono">29.x</td><td>Ejecuta LocalStack.</td></tr>
+      <tr><td>Orquestación</td><td>Docker Compose</td><td class="mono">v2</td><td>Define el contenedor <code>maestria-ucb</code>, el puerto y el script de inicio.</td></tr>
+      <tr><td>Emulador AWS</td><td>LocalStack</td><td class="mono">2026.9.0</td><td>Emula SNS y SQS en <code>localhost:4566</code>. Requiere token (plan Hobby gratuito).</td></tr>
+      <tr><td>Eventos</td><td>SNS (emulado)</td><td class="mono">—</td><td>Tópico <code>inscripcion-confirmada</code>.</td></tr>
+      <tr><td>Colas</td><td>SQS (emulado)</td><td class="mono">—</td><td>Tres colas estándar suscritas al tópico.</td></tr>
+      <tr><td>CLI</td><td><code>awslocal</code></td><td class="mono">incluido</td><td>AWS CLI ya apuntando a LocalStack; viene dentro de la imagen.</td></tr>
+      <tr><td>Cliente HTTP</td><td>curl</td><td class="mono">nativo</td><td>Publica en el tópico llamando directo a la API de SNS.</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="n">2.2</span>¿Por qué este stack?</h3>
+  <ul>
+    <li><strong>Mismas APIs que AWS:</strong> lo que se aprende aquí funciona en AWS cambiando solo el endpoint.</li>
+    <li><strong>Infraestructura como código:</strong> el tópico, las colas y las suscripciones salen de un script versionado, no de clics en una consola.</li>
+    <li><strong>Mínimo necesario:</strong> <code>SERVICES=sns,sqs</code> arranca solo esos dos servicios, en segundos.</li>
+    <li><strong>Sin código de aplicación:</strong> el foco queda en el patrón fan-out; todo se prueba con <code>awslocal</code> y <code>curl</code>.</li>
+  </ul>
+
+  <h3><span class="n">2.3</span>Estructura del proyecto</h3>
+<pre style="font-size:7.8pt; line-height:1.4"><span class="kw">evento-cola/</span>
+├── <span class="kw">init/</span>
+│   └── <span class="ty">01-crear-recursos.sh</span>  <span class="c"># Crea el tópico, las 3 colas y las suscripciones al arrancar</span>
+├── <span class="kw">docs/</span>                     <span class="c"># Esta documentación (HTML fuente + PDF)</span>
+├── <span class="ty">docker-compose.yml</span>        <span class="c"># LocalStack: contenedor maestria-ucb, puerto 4566, token</span>
+└── README.md                 <span class="c"># Comandos rápidos</span></pre>
+</section>
+
+<!-- ================= 3. ARQUITECTURA ================= -->
+<section>
+  <h2><span class="num">03</span> Arquitectura del fan-out</h2>
+  <p class="lead">Cómo viaja un mensaje desde que se publica hasta que queda en cada una de las colas.</p>
+
+  <h3><span class="n">3.1</span>Flujo de un mensaje</h3>
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 680 290" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fan-out: el cliente publica en el tópico SNS, que copia el mensaje a tres colas SQS">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#6b2fd6"/>
+          </marker>
+          <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#8a8797"/>
+          </marker>
+        </defs>
+
+        <!-- Cliente -->
+        <rect x="8" y="80" width="118" height="130" rx="10" fill="#fff" stroke="#1c1a24" stroke-width="1.4"/>
+        <text x="67" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1a24">Publicador</text>
+        <line x1="22" y1="122" x2="112" y2="122" stroke="#e4e1ec"/>
+        <text x="67" y="144" text-anchor="middle" font-size="11" fill="#5d5a6b">curl</text>
+        <text x="67" y="164" text-anchor="middle" font-size="11" fill="#5d5a6b">awsl sns publish</text>
+        <text x="67" y="194" text-anchor="middle" font-size="9.5" fill="#8a8797">terminal</text>
+
+        <line x1="128" y1="145" x2="222" y2="145" stroke="#6b2fd6" stroke-width="1.8" marker-end="url(#ar)"/>
+        <text x="174" y="135" text-anchor="middle" font-size="10" font-weight="600" fill="#6b2fd6">Publish</text>
+        <text x="174" y="161" text-anchor="middle" font-size="9" fill="#8a8797" class="mono">:4566</text>
+
+        <!-- Contenedor -->
+        <rect x="206" y="14" width="300" height="262" rx="12" fill="#f6f4fa" stroke="#9b6bf2" stroke-width="1.4" stroke-dasharray="6 4"/>
+        <text x="222" y="34" font-size="10" font-weight="700" fill="#6b2fd6" letter-spacing="1">LOCALSTACK · CONTENEDOR maestria-ucb</text>
+
+        <!-- SNS -->
+        <rect x="226" y="105" width="110" height="80" rx="10" fill="#6b2fd6"/>
+        <text x="281" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">SNS</text>
+        <text x="281" y="152" text-anchor="middle" font-size="9" fill="#e6dcfb">inscripcion-</text>
+        <text x="281" y="164" text-anchor="middle" font-size="9" fill="#e6dcfb">confirmada</text>
+
+        <!-- Fan-out -->
+        <path d="M336,130 L370,72" stroke="#6b2fd6" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+        <path d="M336,145 L370,145" stroke="#6b2fd6" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+        <path d="M336,160 L370,218" stroke="#6b2fd6" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+
+        <!-- Colas -->
+        <g>
+          <rect x="374" y="48" width="118" height="46" rx="8" fill="#fff" stroke="#c9b6f5"/>
+          <text x="386" y="67" font-size="11" font-weight="700" fill="#1c1a24">SQS</text>
+          <text x="386" y="83" font-size="9.5" fill="#5d5a6b">cola-correo</text>
+          <rect x="374" y="122" width="118" height="46" rx="8" fill="#fff" stroke="#c9b6f5"/>
+          <text x="386" y="141" font-size="11" font-weight="700" fill="#1c1a24">SQS</text>
+          <text x="386" y="157" font-size="9.5" fill="#5d5a6b">cola-sms</text>
+          <rect x="374" y="196" width="118" height="46" rx="8" fill="#fff" stroke="#c9b6f5"/>
+          <text x="386" y="215" font-size="11" font-weight="700" fill="#1c1a24">SQS</text>
+          <text x="386" y="231" font-size="9.5" fill="#5d5a6b">cola-reportes</text>
+        </g>
+
+        <!-- Consumidores -->
+        <line x1="580" y1="71" x2="496" y2="71" stroke="#8a8797" stroke-width="1.6" stroke-dasharray="5 4" marker-start="url(#arg)"/>
+        <line x1="580" y1="145" x2="496" y2="145" stroke="#8a8797" stroke-width="1.6" stroke-dasharray="5 4" marker-start="url(#arg)"/>
+        <line x1="580" y1="219" x2="496" y2="219" stroke="#8a8797" stroke-width="1.6" stroke-dasharray="5 4" marker-start="url(#arg)"/>
+        <text x="538" y="62" text-anchor="middle" font-size="8.5" fill="#5d5a6b">pide</text>
+        <rect x="584" y="50" width="90" height="42" rx="8" fill="#fff" stroke="#1c1a24" stroke-width="1.2"/>
+        <text x="629" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="#1c1a24">Correo</text>
+        <text x="629" y="82" text-anchor="middle" font-size="8.5" fill="#8a8797">consumidor</text>
+        <rect x="584" y="124" width="90" height="42" rx="8" fill="#fff" stroke="#1c1a24" stroke-width="1.2"/>
+        <text x="629" y="142" text-anchor="middle" font-size="10" font-weight="700" fill="#1c1a24">SMS</text>
+        <text x="629" y="156" text-anchor="middle" font-size="8.5" fill="#8a8797">consumidor</text>
+        <rect x="584" y="198" width="90" height="42" rx="8" fill="#fff" stroke="#1c1a24" stroke-width="1.2"/>
+        <text x="629" y="216" text-anchor="middle" font-size="10" font-weight="700" fill="#1c1a24">Reportes</text>
+        <text x="629" y="230" text-anchor="middle" font-size="8.5" fill="#8a8797">consumidor</text>
+        <text x="674" y="262" text-anchor="end" font-size="8.5" fill="#8a8797">hoy: awsl receive-message</text>
+      </svg>
+    </div>
+    <figcaption><b>Figura 1.</b> Se publica <b>una vez</b> en el tópico; SNS copia el mensaje a cada cola suscrita. Cada consumidor lee de su propia cola cuando puede: si uno está caído, su copia lo espera y los demás no se enteran.</figcaption>
+  </figure>
+
+  <h3><span class="n">3.2</span>Recursos creados</h3>
+  <table>
+    <thead><tr><th style="width:15%">Tipo</th><th style="width:25%">Nombre</th><th>Identificador</th></tr></thead>
+    <tbody>
+      <tr><td>Tópico SNS</td><td class="mono">inscripcion-confirmada</td><td class="mono">arn:aws:sns:us-east-1:000000000000:inscripcion-confirmada</td></tr>
+      <tr><td>Cola SQS</td><td class="mono">cola-correo</td><td class="mono">http://localhost:4566/000000000000/cola-correo</td></tr>
+      <tr><td>Cola SQS</td><td class="mono">cola-sms</td><td class="mono">http://localhost:4566/000000000000/cola-sms</td></tr>
+      <tr><td>Cola SQS</td><td class="mono">cola-reportes</td><td class="mono">http://localhost:4566/000000000000/cola-reportes</td></tr>
+      <tr><td>Suscripción</td><td>× 3 · protocolo <code>sqs</code></td><td>Una por cola, apuntando a su ARN</td></tr>
+    </tbody>
+  </table>
+  <p class="small"><code>000000000000</code> es la cuenta falsa de LocalStack y <code>us-east-1</code>, la región por defecto.</p>
+
+  <h3><span class="n">3.3</span>El script de inicio</h3>
+  <p>LocalStack ejecuta todo lo que haya en <code>/etc/localstack/init/ready.d</code> cuando está listo. El compose monta ahí la carpeta <code>init/</code>:</p>
+  <div class="avoid">
+  <div class="code-label">init/01-crear-recursos.sh</div>
+<pre>TOPICO_ARN=$(awslocal sns <span class="ty">create-topic</span> --name <span class="s">inscripcion-confirmada</span> \
+             --query TopicArn --output text)
+
+<span class="kw">for</span> COLA <span class="kw">in</span> <span class="s">cola-correo cola-sms cola-reportes</span>; <span class="kw">do</span>
+  URL=$(awslocal sqs <span class="ty">create-queue</span> --queue-name <span class="s">"$COLA"</span> --query QueueUrl --output text)
+  ARN=$(awslocal sqs <span class="ty">get-queue-attributes</span> --queue-url <span class="s">"$URL"</span> \
+        --attribute-names QueueArn --query Attributes.QueueArn --output text)
+  awslocal sns <span class="ty">subscribe</span> --topic-arn <span class="s">"$TOPICO_ARN"</span> --protocol sqs \
+        --notification-endpoint <span class="s">"$ARN"</span>
+<span class="kw">done</span></pre>
+  </div>
+</section>
+
+<section class="flow">
+  <h3><span class="n">3.4</span>Qué llega a cada cola</h3>
+  <p>Se publica un JSON propio; a cada cola llega ese mismo contenido <strong>dentro de un sobre de SNS</strong>, con el id del mensaje, el tópico de origen y la firma. Las tres colas reciben el mismo <code>MessageId</code>: es una sola publicación copiada tres veces.</p>
+
+  <div class="two-col">
+    <div>
+      <div class="code-label">Publicación · lo que envía el publicador</div>
+<pre>curl -s http://localhost:4566 \
+  -d Action=<span class="ty">Publish</span> \
+  -d TopicArn=<span class="s">arn:aws:sns:us-east-1:</span>
+<span class="s">     000000000000:inscripcion-confirmada</span> \
+  --data-urlencode \
+  <span class="s">'Message={"estudiante":"Diego",</span>
+<span class="s">           "materia":"SIS-112"}'</span></pre>
+    </div>
+    <div>
+      <div class="code-label">En cola-correo · el mensaje en su sobre</div>
+<pre>{ <span class="s">"Type"</span>: <span class="s">"Notification"</span>,
+  <span class="s">"MessageId"</span>: <span class="s">"10216d29-…-c6669bd2009c"</span>,
+  <span class="s">"TopicArn"</span>: <span class="s">"arn:aws:sns:…:inscripcion-confirmada"</span>,
+  <span class="s">"Message"</span>: <span class="s">"{\"estudiante\":\"Diego\",</span>
+<span class="s">               \"materia\":\"SIS-112\"}"</span>,
+  <span class="s">"Timestamp"</span>: <span class="s">"2026-12-04T20:50:16.216Z"</span>,
+  <span class="s">"Signature"</span>: <span class="s">"jWtcv6rd…"</span>, <span class="p">…</span> }</pre>
+    </div>
+  </div>
+
+  <div class="code-label">Recorrido del mensaje</div>
+  <div class="chain">
+    <div class="st"><i>1</i><b>Publish</b><span>curl o <code>awsl</code> envía el mensaje al tópico en <code>:4566</code>.</span></div>
+    <div class="st"><i>2</i><b>SNS</b><span>Responde con un <code>MessageId</code>: el publicador ya terminó.</span></div>
+    <div class="st"><i>3</i><b>Fan-out</b><span>SNS copia el mensaje a cada suscripción, una por cola.</span></div>
+    <div class="st"><i>4</i><b>SQS</b><span>Cada cola guarda su copia: su contador de mensajes pasa a 1.</span></div>
+    <div class="st"><i>5</i><b>Consumidor</b><span>Pide el mensaje, lo procesa y lo borra de su cola.</span></div>
+  </div>
+</section>
+
+<!-- ================= 4. CÓMO LEVANTAR ================= -->
+<section>
+  <h2><span class="num">04</span> Cómo levantar el proyecto</h2>
+  <p class="lead">Del <code>docker compose up</code> a ver el mensaje en las tres colas en un par de minutos.</p>
+
+  <h3><span class="n">4.1</span>Requisitos previos</h3>
+  <table>
+    <thead><tr><th style="width:24%">Herramienta</th><th style="width:22%">Versión</th><th>Cómo verificar / instalar</th></tr></thead>
+    <tbody>
+      <tr><td>Docker</td><td>OrbStack o Docker Desktop</td><td><code>docker --version</code> · debe estar <strong>encendido</strong> antes de levantar</td></tr>
+      <tr><td>Token de LocalStack</td><td>Plan Hobby (gratuito)</td><td>Crear cuenta en <code>app.localstack.cloud</code> → <em>Auth Token</em></td></tr>
+      <tr><td>curl</td><td>Cualquiera</td><td><code>curl --version</code> · viene con macOS y Linux</td></tr>
+      <tr><td>Puerto 4566</td><td>Libre</td><td><code>docker ps</code> · no debe haber otro LocalStack corriendo</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="n">4.2</span>Pasos</h3>
+  <ol class="steps">
+    <li><b>Entrar a la carpeta del proyecto</b>
+<pre>cd sesion-08/comunicacion/evento-cola</pre></li>
+    <li><b>Colocar el token</b><span>En <code>docker-compose.yml</code>, en la variable <code>LOCALSTACK_AUTH_TOKEN</code>. Desde marzo de 2026 LocalStack no arranca sin él.</span>
+<pre>      - LOCALSTACK_AUTH_TOKEN=<span class="s">ls-xxxx-xxxx-xxxx</span></pre></li>
+    <li><b>Levantar LocalStack</b><span>Al estar listo ejecuta <code>init/01-crear-recursos.sh</code>.</span>
+<pre>docker compose up -d
+docker logs -f maestria-ucb
+<span class="c"># Listo: inscripcion-confirmada → cola-correo, cola-sms, cola-reportes</span></pre></li>
+    <li><b>Crear el atajo <code>awsl</code></b><span><code>awslocal</code> vive dentro del contenedor; el alias lo deja a mano en esta terminal.</span>
+<pre>alias awsl=<span class="s">'docker exec -i maestria-ucb awslocal'</span></pre></li>
+  </ol>
+
+  <h3><span class="n">4.3</span>Comandos disponibles</h3>
+  <table>
+    <thead><tr><th style="width:38%">Comando</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">docker compose up -d</td><td>Levanta LocalStack y crea los recursos.</td></tr>
+      <tr><td class="mono">docker logs -f maestria-ucb</td><td>Muestra el log; ahí aparece cada llamada a SNS y SQS.</td></tr>
+      <tr><td class="mono">docker compose down</td><td>Apaga y elimina el contenedor (los recursos se pierden).</td></tr>
+      <tr><td class="mono">docker compose restart</td><td>Reinicia; el script vuelve a crear todo.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="flow">
+  <h3><span class="n">4.4</span>Operaciones para probar</h3>
+  <div class="grid-2">
+    <div class="avoid">
+      <div class="code-label">Ver · el tópico</div>
+<pre>awsl sns <span class="ty">list-topics</span></pre>
+    </div>
+    <div class="avoid">
+      <div class="code-label">Ver · las colas y las suscripciones</div>
+<pre>awsl sqs <span class="ty">list-queues</span>
+awsl sns <span class="ty">list-subscriptions</span></pre>
+    </div>
+  </div>
+
+  <div class="avoid">
+    <div class="code-label">Publicar · con curl</div>
+<pre>curl -s http://localhost:4566 \
+  -d Action=<span class="ty">Publish</span> \
+  -d TopicArn=<span class="s">arn:aws:sns:us-east-1:000000000000:inscripcion-confirmada</span> \
+  --data-urlencode <span class="s">'Message={"estudiante":"Diego","materia":"SIS-112"}'</span></pre>
+  </div>
+
+  <div class="avoid">
+    <div class="code-label">Publicar · con awsl</div>
+<pre>awsl sns <span class="ty">publish</span> \
+  --topic-arn <span class="s">arn:aws:sns:us-east-1:000000000000:inscripcion-confirmada</span> \
+  --message <span class="s">'{"estudiante":"Diego","materia":"SIS-112"}'</span></pre>
+  </div>
+
+  <div class="avoid">
+    <div class="code-label">Contar · mensajes en cada cola</div>
+<pre><span class="kw">for</span> c <span class="kw">in</span> <span class="s">cola-correo cola-sms cola-reportes</span>; <span class="kw">do</span>
+  echo -n <span class="s">"$c: "</span>
+  awsl sqs <span class="ty">get-queue-attributes</span> --queue-url http://localhost:4566/000000000000/$c \
+    --attribute-names ApproximateNumberOfMessages \
+    --query Attributes.ApproximateNumberOfMessages --output text
+<span class="kw">done</span>
+<span class="c"># cola-correo: 1   cola-sms: 1   cola-reportes: 1</span></pre>
+  </div>
+
+  <div class="avoid">
+    <div class="code-label">Leer y vaciar · una cola</div>
+<pre>awsl sqs <span class="ty">receive-message</span> --queue-url http://localhost:4566/000000000000/cola-correo
+awsl sqs <span class="ty">purge-queue</span>     --queue-url http://localhost:4566/000000000000/cola-correo</pre>
+  </div>
+
+  <h3><span class="n">4.5</span>Problemas frecuentes</h3>
+  <table>
+    <thead><tr><th style="width:34%">Síntoma</th><th>Solución</th></tr></thead>
+    <tbody>
+      <tr><td><code>License activation failed</code> y el contenedor se cierra</td><td>Falta el token o es inválido. Revisa <code>LOCALSTACK_AUTH_TOKEN</code> en <code>docker-compose.yml</code> y vuelve a levantar.</td></tr>
+      <tr><td><code>failed to connect to the docker API</code></td><td>Docker no está encendido: abre OrbStack o Docker Desktop.</td></tr>
+      <tr><td><code>port 4566 is already allocated</code></td><td>Hay otro LocalStack corriendo. Búscalo con <code>docker ps</code> y apágalo con <code>docker stop &lt;nombre&gt;</code>.</td></tr>
+      <tr><td><code>awsl</code> no existe o responde con otros recursos</td><td>El alias apunta a otro contenedor. Vuelve a definirlo: <code>alias awsl='docker exec -i maestria-ucb awslocal'</code>.</td></tr>
+      <tr><td>Leí un mensaje y al volver a leer no aparece</td><td>Leer no borra: el mensaje queda invisible 30 s (<em>visibility timeout</em>) y luego reaparece. Para quitarlo se usa <code>delete-message</code> con su <code>ReceiptHandle</code>.</td></tr>
+      <tr><td>Publiqué y las colas siguen en 0</td><td>Revisa que existan las 3 suscripciones (<code>awsl sns list-subscriptions</code>) y que el log diga «Listo».</td></tr>
+      <tr><td>Tras <code>docker compose down</code> ya no están los recursos</td><td>Es lo esperado: LocalStack no guarda estado. Al levantar de nuevo, el script los vuelve a crear.</td></tr>
+    </tbody>
+  </table>
+
+</section>
+
+</body>
+</html>

@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sesión 8 · Comunicación entre módulos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Diapositivas de la sesión. Lienzo fijo de 1600×900 que se escala a la ventana; mismos tokens que guias/assets/guia.css. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --sunk:#E8ECF0; --ink:#14202B; --muted:#56636F; --line:#D5DCE3;
+  --a:#0E6A86; --a-soft:#DCEEF4; --b:#A84D1A; --b-soft:#F6E7DD;
+  --ok:#2A7A4B; --ok-soft:#DFF1E6; --warn:#9A6A12; --warn-soft:#F7EDD6; --bad:#BC322B; --bad-soft:#F8E0DE;
+  --stage:#DDE3E9;
+  --f-body:sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-weight:300;overflow:hidden}
+b,strong{font-weight:500}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.08em .32em;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+
+.deck{position:fixed;inset:0}
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  transform:scale(var(--s,1));background:var(--bg);display:none;flex-direction:column;
+  padding:44px 72px 34px;gap:22px;overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.18)}
+.slide.activa{display:flex}
+
+/* barra superior y pie */
+.barra{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:15px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.barra .marca{display:flex;gap:14px;align-items:center}
+.barra .punto{width:10px;height:10px;border-radius:50%;background:var(--a)}
+.pie{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:30px;
+  border-top:1px solid var(--line);padding-top:16px;font-size:20px;color:var(--muted)}
+.pie .idea{color:var(--ink);font-weight:400}
+.pie .idea::before{content:"→ ";color:var(--a);font-family:var(--f-mono)}
+.pie .num{font-family:var(--f-mono);font-size:15px;white-space:nowrap}
+.pie .sello{color:var(--a);letter-spacing:.08em;margin-right:18px;padding-right:18px;border-right:1px solid var(--line)}
+
+/* portada */
+.portada{justify-content:flex-start}
+.portada .cuerpo{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:64px;align-items:center}
+.portada h1{font-size:88px;line-height:1.02;font-weight:700;margin:14px 0 26px;letter-spacing:-.015em;text-wrap:balance}
+.portada .lede{font-size:28px;line-height:1.45;color:var(--muted);max-width:30ch}
+.portada .ses{font-family:var(--f-mono);font-size:20px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px 34px;display:flex;flex-direction:column;gap:6px}
+.agenda h2{font-family:var(--f-mono);font-size:15px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.agenda .item{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.agenda .item:first-of-type{border-top:0}
+.agenda .n{font-family:var(--f-mono);font-size:22px;color:var(--a)}
+.agenda .t{font-size:27px;font-weight:600;line-height:1.2}
+.agenda .s{display:block;font-size:18px;font-weight:300;color:var(--muted);margin-top:2px}
+.ficha{display:flex;gap:0;margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-width:820px}
+.ficha div{flex:1;padding:14px 18px;border-left:1px solid var(--line)}
+.ficha div:first-child{border-left:0}
+.ficha dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ficha dd{margin:4px 0 0;font-size:20px;font-weight:400}
+
+/* concepto: los tamaños de texto se multiplican por --k, que el script baja si el contenido no cabe */
+.slide{--k:1}
+.titular{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.titular h1{font-size:calc(68px*var(--k));font-weight:700;line-height:1;margin:0;letter-spacing:-.015em}
+.titular .exp{font-size:calc(26px*var(--k));color:var(--muted);margin-top:10px}
+.titular .exp b{color:var(--ink)}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.chip{font-family:var(--f-mono);font-size:15px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.chip.tipo{background:var(--a-soft);color:var(--a);border-color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.chip.origen{font-size:17px}
+
+.cuerpo{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.cuerpo.solo{grid-template-columns:1fr}
+.col{display:flex;flex-direction:column;gap:16px}
+.defin{margin:0;font-size:calc(28px*var(--k));line-height:1.4;font-weight:300}
+.defin b{font-weight:500}
+.cita{margin:0;border-left:4px solid var(--a);padding:2px 0 2px 22px;font-size:calc(21px*var(--k));line-height:1.45;font-style:italic}
+.cita footer{font-style:normal;font-family:var(--f-mono);font-size:calc(14px*var(--k));color:var(--muted);margin-top:8px;letter-spacing:.03em}
+
+.piezas{display:grid;gap:8px}
+.pieza{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:calc(18.5px*var(--k));line-height:1.32}
+.pieza .k{font-family:var(--f-mono);font-size:1.25em;font-weight:500;color:var(--a);margin-right:8px}
+.pieza .h{font-weight:500}
+.pieza .x{display:block;color:var(--muted);margin-top:2px}
+
+.datos{display:grid;gap:12px;margin:0}
+.dato{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 16px;font-size:calc(18.5px*var(--k));line-height:1.42}
+.dato dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--a);margin-bottom:6px}
+.dato dd{margin:0}
+.dato.no{border-top-color:var(--b)}
+.dato.no dt{color:var(--b)}
+
+.cupo{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;background:var(--a-soft);border-radius:12px;padding:14px 22px;font-size:calc(19.5px*var(--k));line-height:1.45}
+.cupo .et{font-family:var(--f-mono);font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--a);padding-top:5px;white-space:nowrap}
+
+/* diapositivas libres (diapositivas-cupo.html): diagramas SVG que heredan los tokens, paneles, tablas y código */
+.lienzo{flex:1;min-height:0;display:grid;gap:28px}
+.lienzo svg{width:100%;height:100%;display:block;overflow:visible}
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:19px;font-weight:400}
+.dg .tt{font-size:22px;font-weight:600}
+.dg .tg{font-size:30px;font-weight:700}
+.dg .tm{fill:var(--muted);font-size:15.5px;font-weight:300}
+.dg .tc{font-family:var(--f-mono);font-size:14px;fill:var(--muted)}
+.dg .tc.a{fill:var(--a)}
+.dg .tc.b{fill:var(--b)}
+.dg .caja{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg .acento{fill:var(--a-soft);stroke:var(--a);stroke-width:2}
+.dg .ext{fill:var(--sunk);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:6 5}
+.dg .naranja{fill:var(--b-soft);stroke:var(--b);stroke-width:1.5}
+.dg .ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2}
+.dg .linea{stroke:var(--muted);stroke-width:1.6;fill:none}
+.dg .flecha{stroke:var(--muted);stroke-width:1.8;fill:none}
+.dg .flecha.a{stroke:var(--a)}
+.dg .flecha.b{stroke:var(--b)}
+.dg .punta{fill:var(--muted)} .dg .punta.a{fill:var(--a)} .dg .punta.b{fill:var(--b)}
+.dg .barra-dato{fill:var(--a)}
+.dg .barra-dato:hover{opacity:.8}
+.dg .eje{stroke:var(--line);stroke-width:1.5}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-size:calc(17px*var(--k));line-height:1.42}
+.panel h3,.lienzo h3{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--a);margin:0}
+.panel p{margin:0}
+.filas{display:flex;flex-direction:column}
+.fila{display:grid;grid-template-columns:var(--cols,1fr 2fr);gap:14px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.fila:first-child{border-top:0}
+.fila .m{color:var(--muted)}
+.fila>code{justify-self:start}
+.pasos{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.paso{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--k));line-height:1.38}
+.paso .n{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.paso .h{font-size:calc(19px*var(--k));font-weight:600}
+.paso code{font-size:.78em}
+.reglas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.regla{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:calc(16.5px*var(--k));line-height:1.38;display:flex;flex-direction:column;gap:4px}
+.regla .h{font-weight:600;font-size:calc(19px*var(--k))}
+.regla .c{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.cod{background:#14202B;color:#E4EBF1;border-radius:12px;padding:18px 22px;font-family:var(--f-mono);font-size:calc(15px*var(--k));line-height:1.6;margin:0;white-space:pre}
+.cod .c{color:#7F8E9B}
+.cod .k{color:#7CC4DD}
+.metodo{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:6px;background:var(--a-soft);color:var(--a)}
+.metodo.post{background:var(--b-soft);color:var(--b)}
+.metodo.del{background:var(--bad-soft);color:var(--bad)}
+
+/* presentaciones de clase (claseNN.py): separadores de parte, tablas, listas y tarjetas */
+.separador .cuerpo-sep{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px}
+.separador .parte{font-family:var(--f-mono);font-size:22px;color:var(--a);letter-spacing:.1em;text-transform:uppercase}
+.separador h1{font-size:104px;line-height:1;font-weight:700;margin:0;letter-spacing:-.02em}
+.separador .lede{font-size:30px;line-height:1.45;color:var(--muted);margin:0;max-width:44ch}
+.separador .temas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.separador .chip{font-size:17px;padding:8px 16px}
+.tabla{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;font-size:calc(17px*var(--k));line-height:1.4}
+.tabla th{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:11px 16px;background:var(--sunk)}
+.tabla td{padding:calc(10px*var(--k)) 16px;border-top:1px solid var(--line);vertical-align:top}
+.tabla td:first-child{font-weight:500}
+.tabla .k{font-family:var(--f-mono);font-size:1.2em;color:var(--a)}
+.tabla .m{color:var(--muted)}
+.estado{font-family:var(--f-mono);font-size:calc(14px*var(--k));padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.estado.si{background:var(--ok-soft);color:var(--ok)}
+.estado.no{background:var(--bad-soft);color:var(--bad)}
+.estado.pend{background:var(--warn-soft);color:var(--warn)}
+.lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(10px*var(--k))}
+.lista li{padding-left:30px;position:relative}
+.lista li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-family:var(--f-mono);font-weight:500}
+.lista.no li::before{content:"✕";color:var(--bad)}
+.lista.num{counter-reset:n}
+.lista.num li{padding-left:40px}
+.lista.num li::before{counter-increment:n;content:counter(n,decimal-leading-zero);color:var(--a)}
+.panel.suave{background:var(--a-soft);border-color:transparent}
+.panel.alerta{background:var(--b-soft);border-color:transparent}
+.panel.alerta h3{color:var(--b)}
+.panel .ticket{font-family:var(--f-mono);font-size:13px;color:var(--muted);letter-spacing:.06em}
+.panel .cita{font-size:calc(19px*var(--k))}
+.panel .grande{font-size:calc(22px*var(--k));line-height:1.4}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;
+  padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:calc(16px*var(--k));line-height:1.4}
+.tarjeta .h{font-size:calc(21px*var(--k));font-weight:600}
+.tarjeta .c{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.06em;text-transform:uppercase}
+.tarjeta .x{color:var(--muted)}
+.tarjeta.b{border-top-color:var(--b)} .tarjeta.b .c{color:var(--b)}
+.tarjeta.gris{border-top-color:var(--line)} .tarjeta.gris .c{color:var(--muted)}
+.flujo{display:flex;align-items:stretch;gap:0}
+.flujo .tarjeta{flex:1}
+.flujo .sig{display:flex;align-items:center;padding:0 10px;color:var(--a);font-family:var(--f-mono);font-size:24px}
+
+/* controles en pantalla */
+/* los controles aparecen al mover el mouse y se esconden solos, para no tapar la diapositiva */
+.ctrl{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;opacity:0;transition:opacity .3s;z-index:5}
+.ctrl:hover,.ctrl:focus-within,body.mueve .ctrl{opacity:1}
+.ctrl button{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.progreso{position:fixed;left:0;bottom:0;height:3px;background:var(--a);transition:width .25s;z-index:4}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--bg)}
+  .deck{position:static}
+  .slide{position:relative;left:auto;top:auto;margin:0;transform:none;display:flex;box-shadow:none;break-after:page}
+  .ctrl,.progreso{display:none}
+}
+
+/* sesión 2: puntos de valoración en la comparativa de estilos */
+.pts{font-family:var(--f-mono);color:var(--a);letter-spacing:2px;white-space:nowrap;font-size:1.05em}
+.pts i{font-style:normal;color:var(--line)}
+.tabla-pts td{white-space:nowrap}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Acuerdos de clase</span></header>
+<div class="titular">
+  <div><h1>Nuestro ritual de inicio</h1><div class="exp">Tres acuerdos que repetiremos <b>al comenzar cada sesión</b>, para que todo el grupo arranque al mismo tiempo y con la misma información.</div></div>
+  <div class="chips"><span class="chip tipo">Cada clase</span></div>
+</div>
+<div class="lienzo" style="grid-template-rows:1fr auto;gap:22px">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">01 · Inicio puntual</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">7:10</span>
+      <span class="h" style="font-size:28px">Comenzamos a las 7:10 en punto</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Los primeros minutos son de tolerancia para que todos los compañeros lleguen; a las 7:10 damos inicio a la clase.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">02 · Repositorio y LMS</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">LMS</span>
+      <span class="h" style="font-size:28px">Revisión del repositorio y el LMS</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Revisamos juntos el repositorio del curso y el LMS: actividades, lecturas y entregas de la sesión, para que todos lleguen preparados.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">03 · Asistencia</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">✓</span>
+      <span class="h" style="font-size:28px">Llamar lista</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Cerramos el inicio llamando lista, conforme a las disposiciones de la administración académica.</span>
+    </div>
+  </div>
+  <div class="panel suave"><p class="grande">Un mismo inicio en cada sesión nos permite <b>aprovechar mejor el tiempo</b> y asegura que nadie se pierda lo importante.</p></div>
+</div>
+<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Repaso</span></header>
+<div class="titular">
+  <div><h1>Dónde quedamos</h1><div class="exp">La Sesión 7 trazó fronteras reales entre módulos. Hoy decidimos <b>cómo se hablan</b> a través de ellas.</div></div>
+  <div class="chips"><span class="chip tipo">Sesión 7</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:16px">
+    <div class="tarjeta"><span class="c">Caracterización</span><span class="h">Una red de seguridad</span><span>10 pruebas que congelaron el comportamiento antes de cambiarlo.</span></div>
+    <div class="tarjeta"><span class="c">ACL y Strangler</span><span class="h">Una sola puerta al legado</span><span>Diego por fin se inscribe a SIS-112.</span></div>
+    <div class="tarjeta"><span class="c">Monolito modular</span><span class="h">8 módulos de Nest</span><span>Cada uno exporta solo su API pública.</span></div>
+    <div class="panel"><h3>La evidencia</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Pruebas</span><b class="mono">84 → 98</b></div>
+        <div class="fila"><span>Contrato</span><b class="mono">30 → 32</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel alerta">
+    <h3>Todo es una llamada directa · D9</h3>
+    <div class="filas" style="--cols:300px 1fr">
+      <div class="fila"><code>inscribir()</code><span>Cobra, guarda y <b>espera al correo</b>: si el correo falla, responde 500 aunque ya cobró.</span></div>
+      <div class="fila"><span>Inscripción</span><span>Importa a Notificaciones: para agregar un SMS habría que <b>tocar el núcleo</b>.</span></div>
+      <div class="fila"><span>Reportes</span><span>Recibe el repositorio <b>de escritura</b> de Inscripción.</span></div>
+      <div class="fila"><span>La app móvil</span><span>Necesita la oferta en otra forma; cambiar <code>/api/oferta</code> rompería el frontend web.</span></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Una frontera sin reglas de conversación es una frontera a medias.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>Subes un video a TokTik: ¿esperas a que avisen a tus seguidores?</h1><div class="exp">Si el servicio de avisos se cae, <b>¿tu video no se publica?</b></div></div>
+  <div class="chips"><span class="chip tipo">Un experimento mental</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start">
+  <div class="panel alerta" style="gap:12px"><h3>Pedir y esperar · una cadena</h3>
+    <div class="flujo"><div class="tarjeta gris"><span class="h">Subir</span></div><span class="sig">→</span><div class="tarjeta gris"><span class="h">Procesar</span></div><span class="sig">→</span><div class="tarjeta b"><span class="h">Avisar</span><span class="x">falla</span></div></div>
+    <p class="grande">El video <b>no se publica</b> porque falló algo que no tenía nada que ver con publicarlo.</p></div>
+  <div class="panel suave" style="gap:12px"><h3>Avisar y seguir · un evento</h3>
+    <div class="flujo"><div class="tarjeta"><span class="h">Subir</span></div><span class="sig">→</span><div class="tarjeta"><span class="h">Procesar</span></div><span class="sig">→</span><div class="tarjeta"><span class="h">«Se publicó»</span><span class="x">y listo</span></div></div>
+    <p class="grande">El video se publica. Los avisos, las recomendaciones y las estadísticas <b>reaccionan después</b>, cada uno por su cuenta.</p></div>
+</div></div>
+<footer class="pie"><span class="idea">Avisar no es lo mismo que pedir.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 17</span></footer>
+</section>
+
+<section class="slide portada">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Unidad 3 · Estructura interna y evolución del código</span></header>
+<div class="cuerpo">
+  <div>
+    <div class="ses">Arquitectura de Software · Sesión 08</div>
+    <h1>Comunicación entre módulos</h1>
+    <p class="lede">REST, eventos o colas no se eligen por gusto: cada una es un trade-off entre acoplamiento, consistencia y disponibilidad. Hoy, si el correo falla, la inscripción deja de fallar.</p>
+    <dl class="ficha"><div><dt>Duración</dt><dd>3 horas</dd></div><div><dt>Caso de estudio</dt><dd>Cupo · NestJS</dd></div><div><dt>Lectura</dt><dd>Newman · cap. 4 y 5</dd></div></dl>
+  </div>
+  <nav class="agenda"><h2>4 partes de la clase</h2><div class="item"><span class="n">01</span><span class="t">Formas de comunicarse<span class="s">Síncrono, asíncrono y lo que cuesta cada uno</span></span></div><div class="item"><span class="n">02</span><span class="t">Eventos<span class="s">Bus, evento de dominio y suscriptor</span></span></div><div class="item"><span class="n">03</span><span class="t">Contratos<span class="s">Consultas de lectura, versionado y el consumidor</span></span></div><div class="item"><span class="n">04</span><span class="t">Resultados y cierre<span class="s">Los 7 pasos, ADR-0006 y lo que se midió</span></span></div></nav>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 17</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 01</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 01</div>
+  <h1>Formas de comunicarse</h1>
+  <p class="lede">La comunicación entre piezas es una decisión arquitectónica: cambia qué pasa cuando una de ellas falla.</p>
+  <div class="temas"><span class="chip">Síncrono</span><span class="chip">Asíncrono</span><span class="chip">Colas</span><span class="chip">GraphQL</span><span class="chip">REST versionado</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 01 · Formas de comunicarse</span></header>
+<div class="titular">
+  <div><h1>Cinco formas, cinco trade-offs</h1><div class="exp">La pregunta no es cuál es mejor, sino <b>qué necesita cada conversación</b></div></div>
+</div>
+<div class="lienzo"><div style="display:flex;flex-direction:column;gap:18px;align-content:start">
+  <table class="tabla"><thead><tr><th>forma</th><th>cuándo encaja</th><th>gana</th><th>paga</th></tr></thead><tbody>
+    <tr><td>Llamada síncrona<br><span class="m">función o REST</span></td><td>Necesito la respuesta para seguir: «¿hay cupo?»</td><td>Simple, consistente, fácil de seguir.</td><td>Si el otro cae o tarda, <b>yo caigo o tardo</b>.</td></tr>
+    <tr><td>Evento asíncrono</td><td>Aviso que algo pasó y no me importa quién reacciona.</td><td>Desacople: la falla de uno no tumba al otro.</td><td>Consistencia eventual; más difícil de depurar.</td></tr>
+    <tr><td>Cola o broker</td><td>Los avisos no se pueden perder, o hay varios procesos.</td><td>Entrega garantizada y reintentos.</td><td>Infraestructura que operar.</td></tr>
+    <tr><td>GraphQL</td><td>Muchos clientes piden formas distintas de los mismos datos.</td><td>El cliente pide lo que necesita.</td><td>Más complejidad en el servidor; caché difícil.</td></tr>
+    <tr><td>REST versionado</td><td>Un cliente nuevo necesita otro formato sin romper a los viejos.</td><td>Los clientes viejos siguen funcionando.</td><td>Dos versiones que mantener.</td></tr>
+  </tbody></table>
+  <div class="cupo"><span class="et">Newman</span><span><i>«Se trata de minimizar el acoplamiento: qué tiene que saber un servicio del otro para poder hablarle.»</i> Aunque Cupo es un monolito modular, la idea aplica igual <b>entre sus módulos</b>.</span></div>
+</div></div>
+<footer class="pie"><span class="idea">Cada forma de hablar decide qué pasa cuando el otro no contesta.</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 01 · Formas de comunicarse</span></header>
+<div class="titular">
+  <div><h1>Pedir o avisar</h1><div class="exp">El mismo <code>inscribir()</code>, con llamadas directas y con un evento</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+    <div class="panel alerta" style="gap:14px"><h3>Síncrono · inicio</h3>
+      <div class="flujo"><div class="tarjeta gris"><span class="c">1</span><span>Cobrar</span></div><span class="sig">→</span><div class="tarjeta gris"><span class="c">2</span><span>Guardar</span></div><span class="sig">→</span><div class="tarjeta b"><span class="c">3</span><span>Enviar correo</span></div><span class="sig">→</span><div class="tarjeta b"><span class="c">respuesta</span><span><b>500</b></span></div></div>
+      <p>Ya cobró y ya guardó, pero el estudiante ve «error». <b>Acoplamiento temporal</b>: Inscripción solo funciona si el correo funciona en ese mismo instante.</p></div>
+    <div class="panel suave" style="gap:14px"><h3>Asíncrono · solución</h3>
+      <div class="flujo"><div class="tarjeta"><span class="c">1</span><span>Cobrar</span></div><span class="sig">→</span><div class="tarjeta"><span class="c">2</span><span>Guardar</span></div><span class="sig">→</span><div class="tarjeta"><span class="c">3</span><span>Publicar evento</span></div><span class="sig">→</span><div class="tarjeta"><span class="c">respuesta</span><span><b>201</b></span></div></div>
+      <p>El correo reacciona al evento. Si falla, se registra y <b>la inscripción ya respondió</b>.</p></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+    <div class="panel"><h3>Qué se mantiene síncrono</h3><p class="grande">«¿Hay cupo?», «¿se pudo cobrar?»: si no tengo la respuesta, <b>no puedo seguir</b>.</p></div>
+    <div class="panel"><h3>Qué pasa a asíncrono</h3><p class="grande">«Avisar al estudiante», «actualizar el reporte»: la inscripción ya ocurrió; <b>que reaccione quien quiera</b>.</p></div>
+    <div class="panel"><h3>Consistencia eventual</h3><p class="grande">Durante un instante, la inscripción existe y el correo todavía no salió. Para un aviso, <b>es aceptable</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Lo que es necesario para responder, se pide; lo demás, se avisa.</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 17</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 02</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 02</div>
+  <h1>Eventos</h1>
+  <p class="lede">Un bus que entrega avisos, un evento que cuenta lo que pasó y un suscriptor que reacciona sin que nadie lo sepa.</p>
+  <div class="temas"><span class="chip">Evento de dominio</span><span class="chip">Bus de eventos</span><span class="chip">Suscriptor</span><span class="chip">Lo que se paga</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 02 · Eventos</span></header>
+<div class="titular">
+  <div><h1>Evento de dominio</h1><div class="exp"><b>Domain event</b> · un hecho del negocio que ya ocurrió</div></div>
+  <div class="chips"><span class="chip tipo">Patrón</span><span class="chip origen">Evans · Fowler · DDD</span></div>
+</div>
+<div class="cuerpo">
+  <p class="defin">Un evento se nombra <b>en pasado</b> porque cuenta algo que ya ocurrió: <code>InscripcionConfirmada</code>, no <code>EnviarCorreo</code>. Lleva los datos que necesitan quienes reaccionan, para que no tengan que volver a preguntar.</p><div class="col"><div class="piezas" style="grid-template-columns:1fr"><div class="pieza"><span class="k">1</span><span class="h">Notificación</span><span class="x">Solo avisa «pasó algo»; el que reacciona pregunta los detalles.</span></div><div class="pieza"><span class="k">2</span><span class="h">Con el estado</span><span class="x">Lleva los datos (nombre, correo, materias, monto). Es el de Cupo.</span></div><div class="pieza"><span class="k">3</span><span class="h">Event sourcing</span><span class="x">Los eventos son la fuente de verdad. Fuera del alcance del módulo.</span></div></div></div>
+</div>
+<dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>Origen</dt><dd>Evans los incorpora a DDD después del libro azul; Fowler clasifica los usos de eventos en <i>What do you mean by Event-Driven?</i> (2017).</dd></div><div class="dato"><dt>Qué resuelve</dt><dd>Que el emisor no conozca a los receptores: agregar un SMS es <b>agregar un suscriptor</b>, sin tocar el núcleo.</dd></div><div class="dato"><dt>Dónde vive</dt><dd>En el dominio: es parte del lenguaje del negocio. En Cupo es un tipo de TypeScript puro; la regla de pureza sigue pasando.</dd></div><div class="dato no"><dt>Cuidado</dt><dd>Un evento en imperativo (<code>EnviarCorreo</code>) es una orden disfrazada: el emisor sigue sabiendo qué debe pasar.</dd></div></dl>
+<div class="cupo"><span class="et">En Cupo</span><span>Por ahora el evento se publica <b>además</b> del correo directo: agregar antes de quitar. En el paso siguiente se quita la llamada directa.</span></div>
+<footer class="pie"><span class="idea">Un evento cuenta lo que pasó; no ordena lo que debe pasar.</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 02 · Eventos</span></header>
+<div class="titular">
+  <div><h1>El bus y el suscriptor</h1><div class="exp">Si un suscriptor falla, se registra y los demás siguen: <b>quien publicó no se entera</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;min-height:0">
+  <svg class="dg" viewBox="0 0 760 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Inscripción publica InscripcionConfirmada en el bus; el aviso por correo reacciona y otros suscriptores futuros también">
+    <defs><marker id="m8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta b" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <rect x="0" y="140" width="180" height="80" rx="12" class="acento"/><text x="90" y="174" text-anchor="middle" class="tt" style="font-size:20px">Inscripción</text><text x="90" y="200" text-anchor="middle" class="tc">publica</text>
+    <path d="M180,180 L240,180" class="flecha b" marker-end="url(#m8a)"/>
+    <rect x="248" y="125" width="230" height="110" rx="14" class="naranja"/><text x="363" y="168" text-anchor="middle" class="tt" style="font-size:20px">Bus de eventos</text><text x="363" y="196" text-anchor="middle" class="tc">InscripcionConfirmada</text><text x="363" y="218" text-anchor="middle" class="tc">en el mismo proceso</text>
+    <path d="M478,150 L552,70" class="flecha b" marker-end="url(#m8a)"/><path d="M478,180 L552,180" class="flecha b" marker-end="url(#m8a)" style="stroke-dasharray:6 5"/><path d="M478,210 L552,290" class="flecha b" marker-end="url(#m8a)" style="stroke-dasharray:6 5"/>
+    <rect x="560" y="30" width="200" height="80" rx="10" class="caja"/><text x="660" y="64" text-anchor="middle" style="font-size:17px">AvisoDeInscripcion</text><text x="660" y="90" text-anchor="middle" class="tc">Notificaciones · correo</text>
+    <rect x="560" y="140" width="200" height="80" rx="10" class="ext"/><text x="660" y="174" text-anchor="middle" style="font-size:17px">SMS</text><text x="660" y="200" text-anchor="middle" class="tc">mañana, sin tocar el núcleo</text>
+    <rect x="560" y="250" width="200" height="80" rx="10" class="ext"/><text x="660" y="284" text-anchor="middle" style="font-size:17px">Reportes</text><text x="660" y="310" text-anchor="middle" class="tc">si algún día lo necesita</text>
+  </svg>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>El bus de Cupo</h3><ul class="lista"><li>Unas 25 líneas, global: cualquier contexto puede usarlo.</li><li>Espera a cada suscriptor, pero <b>el error no se propaga</b>.</li><li>Lo escribimos en vez de usar <code>@nestjs/event-emitter</code> para ver qué pasa cuando uno falla.</li></ul></div>
+    <div class="panel suave"><h3>La dependencia se invirtió</h3><p><code>AvisoDeInscripcion</code> se suscribe al arrancar (<code>onModuleInit</code>). <code>InscripcionesModule</code> <b>deja de importar</b> <code>NotificacionesModule</code>.</p></div>
+    <div class="panel alerta"><h3>Lo que pagamos</h3><p>Si la app se cae entre guardar y avisar, ese correo <b>se pierde</b>. Lo resolverían una bandeja de salida (<i>outbox</i>) o una cola, como en la siguiente: queda escrito en el ADR-0006.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Pruébalo: CORREO_FALLA=true pnpm start y la pantalla dice «¡Inscripción confirmada!».</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 02 · Eventos</span></header>
+<div class="titular">
+  <div><h1>Evento y cola: se combinan</h1><div class="exp">Lo que le falta a nuestro bus: que cada suscriptor tenga <b>su propia cola</b></div></div>
+  <div class="chips"><span class="chip tipo">Patrón fan-out</span><span class="chip origen">SNS · SQS</span></div>
+</div>
+<div class="lienzo" style="grid-template-rows:1fr auto;gap:20px">
+  <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:26px;min-height:0">
+    <svg class="dg" viewBox="0 0 860 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Inscripción publica una vez en un tópico SNS; el tópico copia el mensaje a tres colas SQS, una por suscriptor: correo, SMS y reportes. El SMS está caído y sus mensajes esperan en su cola.">
+      <defs>
+        <marker id="m8qa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="m8qb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta b" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- emisor -->
+      <rect x="0" y="150" width="140" height="80" rx="12" class="acento"/><text x="70" y="184" text-anchor="middle" class="tt" style="font-size:19px">Inscripción</text><text x="70" y="210" text-anchor="middle" class="tc">publica 1 vez</text>
+      <path d="M140,190 L184,190" class="flecha b" marker-end="url(#m8qb)"/>
+      <!-- tópico SNS -->
+      <rect x="190" y="130" width="200" height="120" rx="14" class="naranja"/><text x="290" y="172" text-anchor="middle" class="tt">SNS</text><text x="290" y="198" text-anchor="middle" class="tc">tópico</text><text x="290" y="222" text-anchor="middle" class="tc b">InscripcionConfirmada</text>
+      <path d="M390,160 L424,66" class="flecha b" marker-end="url(#m8qb)"/><path d="M390,190 L424,190" class="flecha b" marker-end="url(#m8qb)"/><path d="M390,220 L424,314" class="flecha b" marker-end="url(#m8qb)"/>
+      <text x="398" y="112" text-anchor="end" class="tc b">copia ×3</text>
+      <!-- colas SQS -->
+      <rect x="430" y="22" width="210" height="80" rx="10" class="caja"/><text x="446" y="56" style="font-size:17px">SQS</text><text x="446" y="82" class="tc">cola-correo</text>
+      <rect x="604" y="40" width="12" height="44" rx="3" class="acento"/>
+      <rect x="430" y="150" width="210" height="80" rx="10" class="caja"/><text x="446" y="184" style="font-size:17px">SQS</text><text x="446" y="210" class="tc">cola-sms</text>
+      <rect x="572" y="168" width="12" height="44" rx="3" class="acento"/><rect x="588" y="168" width="12" height="44" rx="3" class="acento"/><rect x="604" y="168" width="12" height="44" rx="3" class="acento"/>
+      <rect x="430" y="278" width="210" height="80" rx="10" class="caja"/><text x="446" y="312" style="font-size:17px">SQS</text><text x="446" y="338" class="tc">cola-reportes</text>
+      <rect x="604" y="296" width="12" height="44" rx="3" class="acento"/>
+      <!-- consumidores -->
+      <path d="M640,62 L674,62" class="flecha a" marker-end="url(#m8qa)"/><path d="M640,190 L674,190" class="flecha" style="stroke-dasharray:4 5"/><path d="M640,318 L674,318" class="flecha a" marker-end="url(#m8qa)"/>
+      <rect x="680" y="22" width="180" height="80" rx="10" class="ok"/><text x="770" y="56" text-anchor="middle" style="font-size:17px">Correo</text><text x="770" y="82" text-anchor="middle" class="tc">saca y procesa</text>
+      <rect x="680" y="150" width="180" height="80" rx="10" class="ext"/><text x="770" y="184" text-anchor="middle" style="font-size:17px">SMS</text><text x="770" y="210" text-anchor="middle" class="tc b">caído</text>
+      <rect x="680" y="278" width="180" height="80" rx="10" class="ok"/><text x="770" y="312" text-anchor="middle" style="font-size:17px">Reportes</text><text x="770" y="338" text-anchor="middle" class="tc">saca y procesa</text>
+      <text x="440" y="252" class="tc a">3 en espera: no se pierden</text>
+      <text x="535" y="378" text-anchor="middle" class="tc">falla N veces → cola de errores (DLQ)</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;justify-content:center;min-height:0">
+      <table class="tabla"><thead><tr><th></th><th>SNS · evento</th><th>SQS · cola</th></tr></thead><tbody>
+        <tr><td>Qué es</td><td>Tópico pub/sub</td><td>Cola de mensajes</td></tr>
+        <tr><td>Entrega</td><td>Empuja (<i>push</i>)</td><td>El consumidor saca (<i>pull</i>)</td></tr>
+        <tr><td>Destinatarios</td><td>Todos los suscritos</td><td>Uno por mensaje</td></tr>
+        <tr><td>Si el otro cae</td><td>Reintenta un rato y <b>lo pierde</b></td><td><b>Espera</b> hasta 14 días</td></tr>
+        <tr><td>Aporta</td><td>Desacople</td><td>Durabilidad</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="panel alerta"><h3>Lo que se sigue pagando</h3><p>Entrega <b>al menos una vez</b>: un mensaje puede llegar dos veces, así que el suscriptor debe ser <b>idempotente</b>. El orden no está garantizado (salvo colas FIFO).</p></div>
+    <div class="panel" style="background:var(--a-soft);border-color:transparent"><h3>En Cupo</h3><p>Nuestro bus ya hace de tópico; lo que le falta es <b>la cola por suscriptor</b>. Con eso, ningún aviso se pierde aunque la app o el correo caigan. Kafka o RabbitMQ cumplen ambos papeles en un solo broker.</p></div>
+  </div>
+</div>
+<footer class="pie"><span class="idea">El evento dice qué pasó; la cola asegura que cada uno se entere.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 17</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 03</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 03</div>
+  <h1>Contratos</h1>
+  <p class="lede">Para preguntar, una consulta de solo lectura. Para un cliente nuevo, una versión nueva. Y que el consumidor diga qué necesita.</p>
+  <div class="temas"><span class="chip">Comandos y consultas</span><span class="chip">Versionado</span><span class="chip">Contratos guiados por el consumidor</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 03 · Contratos</span></header>
+<div class="titular">
+  <div><h1>Para preguntar, una consulta de solo lectura</h1><div class="exp">Separar <b>comandos</b> (cambian el estado) de <b>consultas</b> (solo leen) · CQS, Bertrand Meyer</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel alerta"><h3>Antes</h3><p class="grande">Reportes necesitaba preguntar <b>cuántos inscritos hay</b>, pero recibía el repositorio completo, con <code>agregar()</code> y <code>actualizar()</code>.</p></div>
+    <div class="panel suave"><h3>Después</h3><p class="grande">Inscripción exporta un puerto más chico, <code>ConsultaDeInscripciones</code>: el mismo adaptador visto <b>por la ventana de lectura</b> (<code>useExisting</code>).</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <table class="tabla"><thead><tr><th></th><th>comando</th><th>consulta</th></tr></thead><tbody>
+      <tr><td>Qué hace</td><td>Cambia el estado</td><td>Solo lee</td></tr>
+      <tr><td>Ejemplo</td><td><code>agregar()</code></td><td><code>inscritosPorParalelo()</code></td></tr>
+      <tr><td>Quién puede</td><td>Solo Inscripción</td><td>Reportes, Oferta…</td></tr>
+    </tbody></table>
+    <div class="panel"><h3>Es ISP entre módulos</h3><p>Nadie debería depender de métodos que no usa (Sesión 1). Ahora <b>nadie fuera de Inscripción puede escribir inscripciones</b>, y una prueba lo verifica.</p></div>
+    <div class="panel"><h3>Y su versión grande: CQRS</h3><p>Modelos distintos para leer y para escribir. Útil cuando las lecturas y escrituras escalan distinto; en Cupo basta con separar los puertos.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Quien solo necesita mirar, no debería poder tocar.</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 03 · Contratos</span></header>
+<div class="titular">
+  <div><h1>Una versión 2 sin romper la 1</h1><div class="exp">La app móvil quiere una lista plana de paralelos, de a páginas</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <table class="tabla"><thead><tr><th>ruta</th><th>quién la usa</th><th>forma</th><th>estado</th></tr></thead><tbody>
+    <tr><td><code>GET /api/oferta</code></td><td>Frontend web</td><td>Materias con sus paralelos anidados.</td><td><span class="estado si">igual que siempre</span></td></tr>
+    <tr><td><code>GET /api/v2/oferta</code></td><td>App móvil</td><td>Lista plana de paralelos, paginada.</td><td><span class="estado si">nueva</span></td></tr>
+  </tbody></table>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+    <div class="tarjeta"><span class="c">en la ruta · Cupo</span><span class="h">/api/v2/…</span><span>Visible y fácil de probar. Es la que usamos hoy, para que se vea claro.</span></div>
+    <div class="tarjeta gris"><span class="c">en un encabezado</span><span class="h">Accept-Version: 2</span><span>URLs limpias, pero la versión queda escondida.</span></div>
+    <div class="tarjeta gris"><span class="c">en el tipo de contenido</span><span class="h">application/vnd…v2+json</span><span>El más «REST», el menos práctico de depurar.</span></div>
+  </div>
+  <div class="cupo"><span class="et">Por dentro</span><span>La v2 <b>reutiliza el mismo servicio</b>: solo cambia la forma de la respuesta. Nest trae versionado integrado (<code>enableVersioning</code>); con la ruta explícita se ve mejor qué pasa.</span></div>
+</div></div>
+<footer class="pie"><span class="idea">Versionar es el precio de no romper a quien ya te usa.</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 03 · Contratos</span></header>
+<div class="titular">
+  <div><h1>Contratos guiados por el consumidor</h1><div class="exp"><b>Consumer-driven contracts</b> · quien usa la API dice qué necesita</div></div>
+  <div class="chips"><span class="chip tipo">Técnica</span><span class="chip origen">Ian Robinson · 2006</span></div>
+</div>
+<div class="cuerpo">
+  <p class="defin">Hasta hoy, el contrato lo escribía Cupo: «esto ofrezco». En un contrato guiado por el consumidor lo escribe <b>quien usa la API</b>: «esto necesito». Cupo lo corre en cada build: si alguien cambia algo que la app móvil usa, <b>el build falla antes de producción</b>.</p><div class="col"><div class="panel"><h3>Cómo se lee el cuerpo esperado</h3><div class="filas" style="--cols:150px 1fr"><div class="fila"><code>"texto"</code><span>pide un tipo: cualquier texto.</span></div><div class="fila"><code>"número"</code><span>pide un tipo: cualquier número.</span></div><div class="fila"><code>"pagina": 1</code><span>pide ese valor exacto.</span></div><div class="fila"><code>[ modelo ]</code><span>lista no vacía; cada elemento cumple el modelo.</span></div></div></div></div>
+</div>
+<dl class="datos" style="grid-template-columns:repeat(4,1fr)"><div class="dato"><dt>Origen</dt><dd>Ian Robinson lo describe en <i>Consumer-Driven Contracts: A Service Evolution Pattern</i> (2006). Pact es la herramienta más conocida.</dd></div><div class="dato"><dt>Qué resuelve</dt><dd>Saber qué se puede cambiar sin romper a nadie: lo que ningún consumidor pide <b>se puede cambiar libremente</b>.</dd></div><div class="dato"><dt>En Cupo</dt><dd>Un JSON en <code>contratos/</code> escrito por la app móvil y un verificador de unas 50 líneas. 3 pruebas de consumidor.</dd></div><div class="dato no"><dt>Cuidado</dt><dd>Solo protege a los consumidores que escribieron su contrato. Un cliente sin contrato <b>no tiene red</b>.</dd></div></dl>
+<div class="cupo"><span class="et">Pruébalo</span><span>Cambia <code>materia: m.nombre</code> por <code>nombreMateria: m.nombre</code> y corre <code>pnpm test:consumidores</code>: <b>«se esperaba texto y llegó undefined»</b>. Deshaz el cambio.</span></div>
+<footer class="pie"><span class="idea">El que sabe qué se usa de una API es quien la usa.</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 04 · Resultados</span></header>
+<div class="titular">
+  <div><h1>Los 7 pasos</h1><div class="exp">Primero el bus, después el evento y el suscriptor; luego los contratos y la decisión escrita</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div class="pasos" style="grid-template-columns:repeat(7,1fr)">
+    <div class="paso"><span class="n">Paso 1</span><span class="h">Bus</span><span>Avisar sin saber a quién; un suscriptor que falla no afecta a los demás.</span></div>
+    <div class="paso"><span class="n">Paso 2</span><span class="h">Evento</span><span><code>InscripcionConfirmada</code>, además del correo directo.</span></div>
+    <div class="paso"><span class="n">Paso 3</span><span class="h">Suscriptor</span><span>Se quita la llamada directa; Notificaciones reacciona.</span></div>
+    <div class="paso"><span class="n">Paso 4</span><span class="h">Consulta</span><span>Reportes ve solo la ventana de lectura.</span></div>
+    <div class="paso"><span class="n">Paso 5</span><span class="h">v2</span><span><code>/api/v2/oferta</code> para la app móvil.</span></div>
+    <div class="paso"><span class="n">Paso 6</span><span class="h">Contrato</span><span>La app móvil escribe lo que usa; Cupo lo verifica.</span></div>
+    <div class="paso"><span class="n">Paso 7</span><span class="h">Cierre</span><span>ADR-0006 y las reglas como pruebas.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:24px">
+    <table class="tabla"><thead><tr><th>medida</th><th>inicio</th><th>solución</th></tr></thead><tbody>
+      <tr><td>Si el correo falla, la inscripción responde</td><td class="mono" style="color:var(--bad)">500</td><td class="mono" style="color:var(--ok);font-weight:500">201</td></tr>
+      <tr><td>¿Inscripción importa a Notificaciones?</td><td class="mono" style="color:var(--bad)">sí</td><td class="mono" style="color:var(--ok);font-weight:500">no</td></tr>
+      <tr><td>¿Reportes puede escribir inscripciones?</td><td class="mono" style="color:var(--bad)">sí</td><td class="mono" style="color:var(--ok);font-weight:500">no</td></tr>
+      <tr><td>Versiones de la oferta</td><td class="mono" style="color:var(--bad)">1</td><td class="mono" style="color:var(--ok);font-weight:500">2</td></tr>
+      <tr><td>Contratos de consumidor</td><td class="mono" style="color:var(--bad)">0</td><td class="mono" style="color:var(--ok);font-weight:500">3</td></tr>
+    </tbody></table>
+    <div class="panel"><h3>La evidencia</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Pruebas en total</span><b class="mono">98 → 105</b></div>
+        <div class="fila"><span>Pruebas de soluciones</span><b class="mono">46 → 51</b></div>
+        <div class="fila"><span>Problemas pendientes</span><b class="mono">10 → 9</b></div>
+      </div>
+      <p style="color:var(--muted)">ADR-0006 registra las tres decisiones de comunicación con sus costos.</p>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Cada conversación entre módulos tiene ahora la forma que necesita.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 17</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 8 · Comunicación</span><span>Parte 04 · Cierre</span></header>
+<div class="titular">
+  <div><h1>Cierre</h1><div class="exp">Lo que nos llevamos y lo que viene</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-content:start">
+  <div class="panel">
+    <h3>Ideas clave</h3>
+    <ul class="lista num">
+      <li>La forma de comunicarse es un <b>trade-off</b>, no un gusto.</li>
+      <li>Lo necesario para responder <b>se pide</b>; lo demás <b>se avisa</b>.</li>
+      <li>Un evento se nombra <b>en pasado</b> y lleva lo que hace falta.</li>
+      <li>Si un suscriptor falla, <b>el emisor no se entera</b>.</li>
+      <li>Quien solo lee recibe una <b>consulta</b>, no el repositorio.</li>
+      <li>El <b>consumidor</b> escribe el contrato; el proveedor lo verifica.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3>Próxima sesión</h3>
+    <p class="grande"><b>100 estudiantes, 30 cupos: que entren exactamente 30</b></p>
+    <p>Escalabilidad: medir una ráfaga real, implementar la reserva atómica del ADR-0003, sesiones sin estado con JWT y caché.</p>
+    <p style="color:var(--muted)">Lectura: Kleppmann · <i>Designing Data-Intensive Applications</i>, cap. 1, 5 y 7.</p>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Avisar no es lo mismo que pedir.</span><span class="num"><span class="sello">iSAQB · SEI</span>17 / 17</span></footer>
+</section>
+</main>
+<script>
+[].forEach.call(document.querySelectorAll('.pts'),function(e){var n=+e.getAttribute('data-n');e.innerHTML='●'.repeat(n)+'<i>'+'○'.repeat(5-n)+'</i>'});
+</script>
+<div class="progreso" id="progreso"></div>
+<nav class="ctrl" aria-label="Controles">
+  <button type="button" data-ir="-1" title="Anterior (←)">←</button>
+  <button type="button" data-ir="1" title="Siguiente (→)">→</button>
+  <button type="button" id="tema" title="Tema claro u oscuro (T)">tema</button>
+  <button type="button" id="pantalla" title="Pantalla completa (F)">⛶</button>
+</nav>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0, raiz=document.documentElement;
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function leer(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var t=leer('diapositivas-tema'); if(t) raiz.setAttribute('data-theme',t);
+  function escalar(){
+    var s=Math.min(innerWidth/1600, innerHeight/900);
+    raiz.style.setProperty('--s', s);
+  }
+  function mostrar(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('activa',k===i)});
+    document.getElementById('progreso').style.width=((i+1)/slides.length*100)+'%';
+    if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  }
+  function tema(){
+    var oscuro=raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var nuevo=oscuro?'light':'dark'; raiz.setAttribute('data-theme',nuevo); guardar('diapositivas-tema',nuevo);
+  }
+  function pantalla(){
+    if(document.fullscreenElement) document.exitFullscreen(); else if(raiz.requestFullscreen) raiz.requestFullscreen();
+  }
+  addEventListener('resize',escalar);
+  addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();mostrar(i+1)}
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();mostrar(i-1)}
+    else if(k==='Home') mostrar(0);
+    else if(k==='End') mostrar(slides.length-1);
+    else if(k==='t'||k==='T') tema();
+    else if(k==='f'||k==='F') pantalla();
+  });
+  var x0=null;
+  addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>40) mostrar(dx<0?i+1:i-1);
+  });
+  [].forEach.call(document.querySelectorAll('[data-ir]'),function(b){
+    b.addEventListener('click',function(){mostrar(i+Number(b.getAttribute('data-ir')))});
+  });
+  document.getElementById('tema').addEventListener('click',tema);
+  document.getElementById('pantalla').addEventListener('click',pantalla);
+  // Cada diapositiva empieza con el texto al 122 % y lo achica de a poco hasta que cabe en 900 px (mínimo 80 %).
+  // En las diapositivas libres también tiene que caber el lienzo, para no montarse sobre el pie.
+  function ajustar(){
+    slides.forEach(function(s){
+      s.style.display="flex"; var k=1.22;
+      s.style.setProperty('--k',k);
+      var l=s.querySelector('.lienzo');
+      while((s.scrollHeight>s.clientHeight+1 || (l && l.scrollHeight>l.clientHeight+1)) && k>0.8){k=Math.round((k-0.02)*100)/100; s.style.setProperty('--k',k)}
+      s.setAttribute('data-k',k); s.style.display='';
+    });
+  }
+  var oculto=null;
+  addEventListener('mousemove',function(){
+    document.body.classList.add('mueve'); clearTimeout(oculto);
+    oculto=setTimeout(function(){document.body.classList.remove('mueve')},1800);
+  });
+  escalar();
+  ajustar();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(ajustar);
+  mostrar((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body>
+</html>

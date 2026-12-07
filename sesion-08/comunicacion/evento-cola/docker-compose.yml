@@ -1,0 +1,16 @@
+services:
+  localstack:
+    image: localstack/localstack:latest
+    # para usar awslocal: docker exec -i maestria-ucb awslocal ...
+    container_name: maestria-ucb
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=sns,sqs
+      - AWS_DEFAULT_REGION=us-east-1
+      - SQS_ENDPOINT_STRATEGY=path   # URLs de cola tipo http://localhost:4566/000000000000/<cola>
+      # desde marzo 2026 LocalStack exige token (plan Hobby gratuito)
+      - LOCALSTACK_AUTH_TOKEN=ls-xUKEKEZU-buPO-levo-3902-dOXA3599cd1e
+    volumes:
+      # scripts que LocalStack ejecuta cuando está listo
+      - ./init:/etc/localstack/init/ready.d

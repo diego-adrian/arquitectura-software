@@ -1,0 +1,38 @@
+# 📜 Esquema: el «menú» con todo lo que se puede pedir y de qué tipo es cada dato.
+
+type Usuario {
+  id: ID!
+  nombre: String!
+  publicaciones: [Publicacion!]!
+}
+
+type Publicacion {
+  id: ID!
+  titulo: String!
+  contenido: String!
+  favorita: Boolean!
+  autor: Usuario!
+  comentarios: [Comentario!]!
+}
+
+type Comentario {
+  id: ID!
+  texto: String!
+  autor: Usuario!
+  publicacion: Publicacion!
+}
+
+# 🔎 Consultas (query): pedidos para LEER
+type Query {
+  usuarios: [Usuario!]!
+  usuario(id: ID!): Usuario
+  publicaciones: [Publicacion!]!
+  publicacion(id: ID!): Publicacion
+}
+
+# ✏️ Mutaciones: pedidos para CAMBIAR algo
+type Mutation {
+  marcarFavorita(id: ID!): Publicacion
+  crearPublicacion(autorId: ID!, titulo: String!, contenido: String!): Publicacion!
+  comentar(publicacionId: ID!, autorId: ID!, texto: String!): Comentario!
+}

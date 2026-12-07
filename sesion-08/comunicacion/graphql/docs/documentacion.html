@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GraphQL · Mini-sistema de publicaciones — Documentación técnica</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 18mm 20mm 18mm;
+    @bottom-left {
+      content: "GraphQL · Mini-sistema de publicaciones";
+      font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: #8a8797;
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font: 8pt -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: #8a8797;
+    }
+  }
+  @page :first {
+    margin: 0;
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  :root {
+    --ink: #1c1a24;
+    --muted: #5d5a6b;
+    --faint: #8a8797;
+    --line: #e4e1ec;
+    --soft: #f6f4fa;
+    --accent: #6b2fd6;
+    --accent-2: #9b6bf2;
+    --accent-soft: #efe8fd;
+    --code-bg: #17151f;
+    --code-ink: #e9e6f2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  code, pre, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* ---------- Portada ---------- */
+  .cover {
+    height: 297mm;
+    width: 210mm;
+    position: relative;
+    overflow: hidden;
+    background: #14111c;
+    color: #f3f0fa;
+    padding: 30mm 22mm 22mm;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+  }
+  .cover .graph-bg { position: absolute; right: -14mm; top: 40mm; width: 138mm; opacity: .9; }
+  .cover .kicker {
+    font-size: 9pt; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--accent-2); font-weight: 600;
+  }
+  .cover h1 {
+    font-size: 40pt; line-height: 1.05; margin: 8mm 0 5mm; font-weight: 750; letter-spacing: -.02em;
+    max-width: 120mm;
+  }
+  .cover h1 span { color: var(--accent-2); }
+  .cover .sub { font-size: 13pt; color: #c9c3d9; max-width: 115mm; line-height: 1.45; }
+  .cover .spacer { flex: 1; }
+  .cover .toc {
+    border-top: 1px solid #3a3350; padding-top: 6mm; margin-bottom: 10mm;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 10mm; font-size: 10pt;
+  }
+  .cover .toc div { display: flex; gap: 4mm; color: #d8d2e8; }
+  .cover .toc b { color: var(--accent-2); font-weight: 600; min-width: 6mm; }
+  .cover .meta {
+    display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between;
+    font-size: 8.5pt; color: #a59fb8; border-top: 1px solid #3a3350; padding-top: 5mm;
+  }
+  .cover .meta strong { display: block; color: #f3f0fa; font-size: 10pt; font-weight: 600; margin-top: 1mm; }
+
+  /* ---------- Contenido ---------- */
+  section { page-break-before: always; }
+  section.flow { page-break-before: auto; }
+  h2 {
+    font-size: 20pt; margin: 0 0 2mm; letter-spacing: -.01em; font-weight: 720;
+    display: flex; align-items: baseline; gap: 4mm;
+  }
+  h2 .num { color: var(--accent); font-size: 13pt; font-weight: 650; }
+  .lead { color: var(--muted); font-size: 11pt; margin: 0 0 7mm; padding-bottom: 5mm; border-bottom: 2px solid var(--accent); }
+  h3 { font-size: 12pt; margin: 7mm 0 2mm; font-weight: 680; color: var(--ink); break-after: avoid; }
+  h3 .n { color: var(--accent); margin-right: 2mm; font-weight: 600; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  strong { font-weight: 650; }
+  code { background: var(--accent-soft); color: #4a1fa0; padding: .3mm 1.2mm; border-radius: 1mm; font-size: 8.8pt; }
+
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--soft);
+    padding: 4mm 5mm; border-radius: 0 2mm 2mm 0; margin: 4mm 0; break-inside: avoid;
+  }
+  .callout .t { font-weight: 650; color: var(--accent); font-size: 9pt; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 1mm; }
+  .callout p:last-child { margin: 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 3mm 0; }
+  .card {
+    border: 1px solid var(--line); border-radius: 2.5mm; padding: 4mm 4.5mm; break-inside: avoid; background: #fff;
+  }
+  .card .k { font-size: 8pt; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 650; }
+  .card h4 { margin: 1mm 0 1.5mm; font-size: 11pt; }
+  .card p { margin: 0; color: var(--muted); font-size: 9.3pt; }
+  .card .ex { margin-top: 2mm; font-size: 8.6pt; color: var(--faint); font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font-size: 9.2pt; break-inside: avoid; }
+  th {
+    text-align: left; font-weight: 650; font-size: 8pt; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 1.6mm 2.5mm;
+  }
+  td { border-bottom: 1px solid var(--line); padding: 1.6mm 2.5mm; vertical-align: top; }
+  td:first-child { font-weight: 600; }
+  .yes { color: #1f7a4d; font-weight: 600; }
+  .no { color: #a33a3a; font-weight: 600; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 2.5mm;
+    padding: 3.2mm 4.5mm; font-size: 8.3pt; line-height: 1.5; margin: 2mm 0 3.5mm;
+    white-space: pre-wrap; break-inside: avoid;
+  }
+  pre .c { color: #8c85a3; }
+  pre .kw { color: #c9a2ff; }
+  pre .ty { color: #7fd6c2; }
+  pre .s { color: #f2c88f; }
+  pre .p { color: #9b95b0; }
+  .code-label { font-size: 8pt; color: var(--faint); margin-bottom: -1mm; font-family: "SF Mono", Menlo, monospace; }
+
+  figure { margin: 4mm 0 5mm; break-inside: avoid; }
+  figure .frame { border: 1px solid var(--line); border-radius: 3mm; padding: 5mm; background: #fcfbfe; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 2mm; }
+  figcaption b { color: var(--ink); }
+  svg text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  svg .mono { font-family: "SF Mono", Menlo, monospace; }
+
+  .tree { font-size: 9pt; }
+  .steps { list-style: none; padding: 0; margin: 2mm 0; counter-reset: s; }
+  .steps li {
+    counter-increment: s; position: relative; padding: 0 0 3.5mm 11mm; margin: 0; break-inside: avoid;
+  }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: -.3mm;
+    width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .steps li::after {
+    content: ""; position: absolute; left: 3.15mm; top: 6.8mm; bottom: .5mm; width: .3mm; background: var(--line);
+  }
+  .steps li:last-child::after { display: none; }
+  .steps li b { display: block; }
+  .steps li span { color: var(--muted); font-size: 9.2pt; }
+  .steps pre { margin: 1.2mm 0 0; padding: 2.4mm 4mm; }
+  .steps li { padding-bottom: 2.8mm; }
+
+  .chain { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3mm; margin: 2mm 0 3mm; }
+  .chain .st { border: 1px solid var(--line); border-radius: 2mm; padding: 2.5mm 2.8mm; position: relative; background: #fff; break-inside: avoid; }
+  .chain .st:not(:last-child)::after {
+    content: "→"; position: absolute; right: -2.4mm; top: 50%; transform: translate(50%, -50%);
+    color: var(--accent); font-weight: 700; font-size: 10pt;
+  }
+  .chain .st i { font-style: normal; display: inline-flex; width: 5mm; height: 5mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 7.5pt; font-weight: 700; align-items: center; justify-content: center; }
+  .chain .st b { display: block; font-family: "SF Mono", Menlo, monospace; font-size: 7.4pt; margin: 1.5mm 0 1mm; overflow-wrap: anywhere; color: var(--ink); }
+  .chain .st span { display: block; font-size: 8pt; color: var(--muted); line-height: 1.4; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+  .avoid { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================= PORTADA ================= -->
+<div class="cover">
+  <svg class="graph-bg" viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g stroke="#6b4bb0" stroke-width="1.6" fill="none" opacity=".75">
+      <line x1="90" y1="210" x2="210" y2="120"/>
+      <line x1="90" y1="210" x2="200" y2="300"/>
+      <line x1="210" y1="120" x2="320" y2="70"/>
+      <line x1="210" y1="120" x2="330" y2="180"/>
+      <line x1="320" y1="70" x2="370" y2="10"/>
+      <line x1="200" y1="300" x2="320" y2="350"/>
+      <line x1="330" y1="180" x2="320" y2="350" stroke-dasharray="4 5" opacity=".6"/>
+    </g>
+    <g fill="#14111c" stroke="#9b6bf2" stroke-width="2">
+      <circle cx="90" cy="210" r="22"/>
+      <circle cx="210" cy="120" r="17"/>
+      <circle cx="200" cy="300" r="17"/>
+      <circle cx="320" cy="70" r="12"/>
+      <circle cx="330" cy="180" r="12"/>
+      <circle cx="320" cy="350" r="12"/>
+      <circle cx="370" cy="10" r="9"/>
+    </g>
+    <g fill="#9b6bf2"><circle cx="90" cy="210" r="7"/></g>
+    <g font-size="11" fill="#a99bd0" font-family="-apple-system, Helvetica Neue, Arial">
+      <text x="62" y="252">Usuario</text>
+      <text x="230" y="114">Publicación</text>
+      <text x="220" y="304">Publicación</text>
+      <text x="302" y="74" text-anchor="end">Comentario</text>
+      <text x="312" y="184" text-anchor="end">Comentario</text>
+      <text x="302" y="354" text-anchor="end">Comentario</text>
+    </g>
+  </svg>
+
+  <div class="kicker">Documentación técnica · v1.0</div>
+  <h1>GraphQL<br><span>Mini-sistema</span><br>de publicaciones</h1>
+  <p class="sub">Introducción a GraphQL, stack tecnológico, arquitectura y guía de puesta en marcha de una API de usuarios, publicaciones y comentarios.</p>
+
+  <div class="spacer"></div>
+
+  <div class="toc">
+    <div><b>01</b> Introducción a GraphQL</div>
+    <div><b>03</b> Arquitectura del mini-sistema</div>
+    <div><b>02</b> Stack tecnológico</div>
+    <div><b>04</b> Cómo levantar el proyecto</div>
+  </div>
+
+  <div class="meta">
+    <div>Autor<strong>Adrian Barra</strong></div>
+    <div>Módulo<strong>Sesión 08 · Comunicación</strong></div>
+    <div>Fecha<strong>4 de diciembre de 2026</strong></div>
+    <div>Endpoint<strong>localhost:4000/graphql</strong></div>
+  </div>
+</div>
+
+<!-- ================= 1. INTRODUCCIÓN ================= -->
+<section style="page-break-before: auto">
+  <h2><span class="num">01</span> Introducción a GraphQL</h2>
+  <p class="lead">Un lenguaje de consulta para APIs en el que el cliente describe exactamente los datos que necesita y el servidor responde con esa misma forma.</p>
+
+  <h3><span class="n">1.1</span>¿Qué es GraphQL?</h3>
+  <p>GraphQL es un <strong>lenguaje de consulta para APIs</strong> y un <strong>entorno de ejecución</strong> en el servidor que resuelve esas consultas a partir de un esquema tipado. Fue creado en Facebook en 2012, se publicó como especificación abierta en 2015 y desde 2018 lo mantiene la GraphQL Foundation, bajo la Linux Foundation.</p>
+  <p>A diferencia de una API REST, que expone muchos <em>endpoints</em> con respuestas de forma fija, una API GraphQL expone <strong>un único endpoint</strong> (normalmente <code>POST /graphql</code>). Cada petición lleva una consulta que dice qué campos se quieren y hasta qué profundidad.</p>
+
+  <div class="callout">
+    <div class="t">Analogía · La lista para el mandadero</div>
+    <p>En vez de decir «tráeme la canasta del mercado» y recibir de todo, le das una lista exacta: <em>1 kg de papa, 6 huevos, pan (solo 4)</em>. Vuelve con eso, ni más ni menos, y en <strong>un solo viaje</strong>. La lista la escribe el cliente, según lo que necesita en ese momento.</p>
+  </div>
+
+  <h3><span class="n">1.2</span>¿Por qué «graph» (grafo)?</h3>
+  <p>Los datos de una aplicación son entidades conectadas: un <strong>usuario</strong> tiene <strong>publicaciones</strong>, cada publicación tiene <strong>comentarios</strong> y cada comentario tiene un <strong>autor</strong>. GraphQL modela esas relaciones como un grafo de tipos, y una sola consulta puede recorrerlo hasta donde haga falta, sin encadenar varias peticiones HTTP.</p>
+
+  <h3><span class="n">1.3</span>Conceptos clave</h3>
+  <div class="grid-4">
+    <div class="card">
+      <div class="k">Esquema · Schema</div>
+      <h4>El «menú»</h4>
+      <p>Contrato tipado con todo lo que se puede pedir y el tipo de cada dato (texto, número, lista, objeto). Se escribe en SDL (<em>Schema Definition Language</em>).</p>
+      <div class="ex">type Publicacion { titulo: String! }</div>
+    </div>
+    <div class="card">
+      <div class="k">Consulta · Query</div>
+      <h4>Pedido para LEER</h4>
+      <p>Operación de solo lectura. El cliente elige los campos y la respuesta tiene la misma forma que la consulta.</p>
+      <div class="ex">«Dame el título y los comentarios de la publicación 12».</div>
+    </div>
+    <div class="card">
+      <div class="k">Mutación · Mutation</div>
+      <h4>Pedido para CAMBIAR</h4>
+      <p>Operación que crea, modifica o elimina datos y devuelve el resultado, que también se puede seleccionar campo a campo.</p>
+      <div class="ex">«Marca la publicación 12 como favorita».</div>
+    </div>
+    <div class="card">
+      <div class="k">Resolvers</div>
+      <h4>Los «cocineros»</h4>
+      <p>Funciones del servidor; cada una sabe obtener <strong>un campo</strong>. GraphQL las llama en orden para armar la respuesta completa.</p>
+      <div class="ex">Publicacion.comentarios → filtra los comentarios de esa publicación.</div>
+    </div>
+  </div>
+
+  <h3><span class="n">1.4</span>GraphQL frente a REST</h3>
+  <table>
+    <thead><tr><th style="width:26%">Aspecto</th><th style="width:37%">REST</th><th>GraphQL</th></tr></thead>
+    <tbody>
+      <tr><td>Endpoints</td><td>Uno por recurso (<code>/usuarios</code>, <code>/posts/12</code>…)</td><td>Uno solo: <code>/graphql</code></td></tr>
+      <tr><td>Forma de la respuesta</td><td>La define el servidor</td><td>La define el cliente en la consulta</td></tr>
+      <tr><td>Sobre-obtención</td><td class="no">Frecuente: llegan campos que no se usan</td><td class="yes">Se evita: solo llegan los campos pedidos</td></tr>
+      <tr><td>Datos relacionados</td><td>Varias peticiones (usuario → posts → comentarios)</td><td>Una sola consulta anidada</td></tr>
+      <tr><td>Contrato y tipos</td><td>Opcional (OpenAPI)</td><td>Obligatorio: el esquema es el contrato</td></tr>
+      <tr><td>Evolución</td><td>Suele versionarse (<code>/v1</code>, <code>/v2</code>)</td><td>Se agregan campos y se marcan como <code>@deprecated</code></td></tr>
+      <tr><td>Caché HTTP</td><td class="yes">Natural con GET y URLs</td><td>Requiere caché en el cliente o consultas persistidas</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= 2. STACK ================= -->
+<section>
+  <h2><span class="num">02</span> Stack tecnológico</h2>
+  <p class="lead">Un servidor GraphQL ligero sobre Node.js, con el esquema escrito en SDL y los datos en memoria, para centrarse en los conceptos.</p>
+
+  <h3><span class="n">2.1</span>Componentes</h3>
+  <table>
+    <thead><tr><th style="width:21%">Componente</th><th style="width:20%">Tecnología</th><th style="width:11%">Versión</th><th>Rol en el proyecto</th></tr></thead>
+    <tbody>
+      <tr><td>Runtime</td><td>Node.js</td><td class="mono">24.x</td><td>Ejecuta el servidor (mínimo 22.15 por Yoga 6).</td></tr>
+      <tr><td>Gestor de paquetes</td><td>pnpm</td><td class="mono">11.5.3</td><td>Dependencias y scripts; fijado en <code>packageManager</code>.</td></tr>
+      <tr><td>Lenguaje</td><td>TypeScript</td><td class="mono">7.0.2</td><td>Tipado estático; se valida con <code>pnpm typecheck</code>.</td></tr>
+      <tr><td>Servidor GraphQL</td><td>GraphQL Yoga</td><td class="mono">6.1.1</td><td>Expone <code>/graphql</code> e incluye GraphiQL.</td></tr>
+      <tr><td>Motor GraphQL</td><td>graphql (graphql-js)</td><td class="mono">17.1.0</td><td>Analiza, valida y ejecuta las operaciones.</td></tr>
+      <tr><td>Ejecución (dev)</td><td>tsx</td><td class="mono">4.23.15</td><td>Ejecuta TS sin compilar y recarga al guardar.</td></tr>
+      <tr><td>Servidor HTTP</td><td><code>node:http</code></td><td class="mono">nativo</td><td>Sirve a Yoga sin frameworks adicionales.</td></tr>
+      <tr><td>Persistencia</td><td>Arreglos en memoria</td><td class="mono">—</td><td>Datos de ejemplo en <code>data.ts</code>.</td></tr>
+      <tr><td>Explorador</td><td>GraphiQL</td><td class="mono">incluido</td><td>IDE web para escribir y ejecutar consultas.</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="n">2.2</span>¿Por qué este stack?</h3>
+  <ul>
+    <li><strong>Schema-first:</strong> el esquema vive en <code>schema.graphql</code>, legible como un «menú».</li>
+    <li><strong>Mínima infraestructura:</strong> Yoga se monta en <code>node:http</code> sin Express ni otros frameworks.</li>
+    <li><strong>GraphiQL integrado:</strong> se prueba desde el navegador, sin herramientas extra.</li>
+    <li><strong>Sin base de datos:</strong> el foco queda en esquema, consultas, mutaciones y resolvers.</li>
+  </ul>
+
+  <h3><span class="n">2.3</span>Estructura del proyecto</h3>
+<pre style="font-size:7.8pt; line-height:1.4"><span class="kw">graphql/</span>
+├── <span class="kw">src/</span>
+│   ├── <span class="ty">schema.graphql</span>    <span class="c"># Esquema: tipos, Query y Mutation (SDL)</span>
+│   ├── <span class="ty">resolvers.ts</span>      <span class="c"># Resolvers de Query, Mutation y de cada relación</span>
+│   ├── <span class="ty">data.ts</span>           <span class="c"># Datos de ejemplo en memoria</span>
+│   └── <span class="ty">server.ts</span>         <span class="c"># createYoga + servidor HTTP en el puerto 4000</span>
+├── <span class="kw">docs/</span>                 <span class="c"># Esta documentación (HTML fuente + PDF)</span>
+├── package.json          <span class="c"># Scripts: dev, start, typecheck</span>
+├── pnpm-workspace.yaml   <span class="c"># allowBuilds: esbuild (requerido por tsx)</span>
+└── tsconfig.json</pre>
+</section>
+
+<!-- ================= 3. ARQUITECTURA ================= -->
+<section>
+  <h2><span class="num">03</span> Arquitectura del mini-sistema</h2>
+  <p class="lead">Cómo viaja una petición desde el cliente hasta los datos, y cómo se modelan y relacionan las entidades.</p>
+
+  <h3><span class="n">3.1</span>Flujo de una petición</h3>
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 680 262" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de arquitectura">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#6b2fd6"/>
+          </marker>
+          <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#8a8797"/>
+          </marker>
+        </defs>
+
+        <!-- Cliente -->
+        <rect x="8" y="62" width="118" height="150" rx="10" fill="#fff" stroke="#1c1a24" stroke-width="1.4"/>
+        <text x="67" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1c1a24">Cliente</text>
+        <line x1="22" y1="104" x2="112" y2="104" stroke="#e4e1ec"/>
+        <text x="67" y="126" text-anchor="middle" font-size="11" fill="#5d5a6b">GraphiQL</text>
+        <text x="67" y="146" text-anchor="middle" font-size="11" fill="#5d5a6b">fetch / curl</text>
+        <text x="67" y="166" text-anchor="middle" font-size="11" fill="#5d5a6b">App web o móvil</text>
+        <text x="67" y="196" text-anchor="middle" font-size="9.5" fill="#8a8797">navegador</text>
+
+        <!-- Petición / respuesta -->
+        <line x1="128" y1="78" x2="264" y2="78" stroke="#6b2fd6" stroke-width="1.8" marker-end="url(#ar)"/>
+        <text x="188" y="68" text-anchor="middle" font-size="10" font-weight="600" fill="#6b2fd6">POST /graphql</text>
+        <text x="188" y="94" text-anchor="middle" font-size="9" fill="#8a8797" class="mono">{ query, variables }</text>
+
+        <line x1="264" y1="160" x2="130" y2="160" stroke="#8a8797" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arg)"/>
+        <text x="188" y="150" text-anchor="middle" font-size="10" font-weight="600" fill="#5d5a6b">Respuesta JSON</text>
+        <text x="188" y="176" text-anchor="middle" font-size="9" fill="#8a8797" class="mono">{ data, errors }</text>
+
+        <!-- Servidor -->
+        <rect x="250" y="14" width="270" height="236" rx="12" fill="#f6f4fa" stroke="#9b6bf2" stroke-width="1.4" stroke-dasharray="6 4"/>
+        <text x="266" y="34" font-size="10" font-weight="700" fill="#6b2fd6" letter-spacing="1">SERVIDOR NODE.JS · PUERTO 4000</text>
+
+        <g>
+          <rect x="266" y="48" width="238" height="40" rx="8" fill="#fff" stroke="#c9b6f5"/>
+          <text x="280" y="65" font-size="11.5" font-weight="700" fill="#1c1a24">node:http</text>
+          <text x="280" y="80" font-size="9.5" fill="#5d5a6b">Recibe la petición HTTP · server.ts</text>
+
+          <rect x="266" y="100" width="238" height="40" rx="8" fill="#fff" stroke="#c9b6f5"/>
+          <text x="280" y="117" font-size="11.5" font-weight="700" fill="#1c1a24">GraphQL Yoga</text>
+          <text x="280" y="132" font-size="9.5" fill="#5d5a6b">Endpoint /graphql e interfaz GraphiQL</text>
+
+          <rect x="266" y="152" width="238" height="40" rx="8" fill="#fff" stroke="#c9b6f5"/>
+          <text x="280" y="169" font-size="11.5" font-weight="700" fill="#1c1a24">Esquema</text>
+          <text x="280" y="184" font-size="9.5" fill="#5d5a6b">Valida tipos y campos · schema.graphql</text>
+
+          <rect x="266" y="204" width="238" height="40" rx="8" fill="#6b2fd6"/>
+          <text x="280" y="221" font-size="11.5" font-weight="700" fill="#fff">Resolvers</text>
+          <text x="280" y="236" font-size="9.5" fill="#e6dcfb">Obtienen cada campo · resolvers.ts</text>
+        </g>
+        <line x1="385" y1="88" x2="385" y2="99" stroke="#6b2fd6" stroke-width="1.6" marker-end="url(#ar)"/>
+        <line x1="385" y1="140" x2="385" y2="151" stroke="#6b2fd6" stroke-width="1.6" marker-end="url(#ar)"/>
+        <line x1="385" y1="192" x2="385" y2="203" stroke="#6b2fd6" stroke-width="1.6" marker-end="url(#ar)"/>
+
+        <!-- Datos -->
+        <line x1="506" y1="224" x2="558" y2="224" stroke="#6b2fd6" stroke-width="1.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="541" y="200" text-anchor="middle" font-size="8.5" fill="#5d5a6b">lee /</text><text x="541" y="211" text-anchor="middle" font-size="8.5" fill="#5d5a6b">escribe</text>
+        <g>
+          <path d="M562,200 a52,9 0 0 1 104,0 v48 a52,9 0 0 1 -104,0 z" fill="#fff" stroke="#1c1a24" stroke-width="1.4"/>
+          <path d="M562,200 a52,9 0 0 0 104,0" fill="none" stroke="#1c1a24" stroke-width="1.4"/>
+          <text x="614" y="228" text-anchor="middle" font-size="11" font-weight="700" fill="#1c1a24">Datos</text>
+          <text x="614" y="242" text-anchor="middle" font-size="9" fill="#5d5a6b">en memoria · data.ts</text>
+        </g>
+        <text x="614" y="70" text-anchor="middle" font-size="9.5" fill="#8a8797">Usuarios</text>
+        <text x="614" y="86" text-anchor="middle" font-size="9.5" fill="#8a8797">Publicaciones</text>
+        <text x="614" y="102" text-anchor="middle" font-size="9.5" fill="#8a8797">Comentarios</text>
+        <line x1="614" y1="112" x2="614" y2="186" stroke="#e4e1ec" stroke-dasharray="3 3"/>
+      </svg>
+    </div>
+    <figcaption><b>Figura 1.</b> El cliente envía una consulta a un único endpoint. Yoga la recibe, el esquema la valida y los resolvers obtienen cada campo desde los datos en memoria. La respuesta tiene exactamente la forma de la consulta.</figcaption>
+  </figure>
+
+  <h3><span class="n">3.2</span>Modelo de datos (el grafo)</h3>
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 680 300" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Modelo de datos">
+        <defs>
+          <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#6b2fd6"/>
+          </marker>
+        </defs>
+
+        <!-- Publicacion (arriba, centro) -->
+        <g>
+          <rect x="240" y="8" width="200" height="150" rx="9" fill="#fff" stroke="#1c1a24" stroke-width="1.4"/>
+          <path d="M240,17 a9,9 0 0 1 9,-9 h182 a9,9 0 0 1 9,9 v19 h-200 z" fill="#6b2fd6"/>
+          <text x="340" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Publicacion</text>
+          <g font-size="10" class="mono" fill="#1c1a24">
+            <text x="252" y="54">id: <tspan fill="#5d5a6b">ID!</tspan></text>
+            <text x="252" y="72">titulo: <tspan fill="#5d5a6b">String!</tspan></text>
+            <text x="252" y="90">contenido: <tspan fill="#5d5a6b">String!</tspan></text>
+            <text x="252" y="108">favorita: <tspan fill="#5d5a6b">Boolean!</tspan></text>
+            <text x="252" y="126" fill="#6b2fd6" font-weight="700">autor: <tspan font-weight="400">Usuario!</tspan></text>
+            <text x="252" y="144" fill="#6b2fd6" font-weight="700">comentarios: <tspan font-weight="400">[Comentario!]!</tspan></text>
+          </g>
+        </g>
+
+        <!-- Usuario (abajo izquierda) -->
+        <g>
+          <rect x="10" y="190" width="200" height="94" rx="9" fill="#fff" stroke="#1c1a24" stroke-width="1.4"/>
+          <path d="M10,199 a9,9 0 0 1 9,-9 h182 a9,9 0 0 1 9,9 v19 h-200 z" fill="#1c1a24"/>
+          <text x="110" y="209" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Usuario</text>
+          <g font-size="10" class="mono" fill="#1c1a24">
+            <text x="22" y="236">id: <tspan fill="#5d5a6b">ID!</tspan></text>
+            <text x="22" y="254">nombre: <tspan fill="#5d5a6b">String!</tspan></text>
+            <text x="22" y="272" fill="#6b2fd6" font-weight="700">publicaciones: <tspan font-weight="400">[Publicacion!]!</tspan></text>
+          </g>
+        </g>
+
+        <!-- Comentario (abajo derecha) -->
+        <g>
+          <rect x="470" y="180" width="200" height="112" rx="9" fill="#fff" stroke="#1c1a24" stroke-width="1.4"/>
+          <path d="M470,189 a9,9 0 0 1 9,-9 h182 a9,9 0 0 1 9,9 v19 h-200 z" fill="#1c1a24"/>
+          <text x="570" y="199" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Comentario</text>
+          <g font-size="10" class="mono" fill="#1c1a24">
+            <text x="482" y="226">id: <tspan fill="#5d5a6b">ID!</tspan></text>
+            <text x="482" y="244">texto: <tspan fill="#5d5a6b">String!</tspan></text>
+            <text x="482" y="262" fill="#6b2fd6" font-weight="700">autor: <tspan font-weight="400">Usuario!</tspan></text>
+            <text x="482" y="280" fill="#6b2fd6" font-weight="700">publicacion: <tspan font-weight="400">Publicacion!</tspan></text>
+          </g>
+        </g>
+
+        <!-- Relaciones -->
+        <path d="M150,188 L236,108" fill="none" stroke="#6b2fd6" stroke-width="1.8" marker-start="url(#am)" marker-end="url(#am)"/>
+        <text x="120" y="140" font-size="10" font-weight="700" fill="#6b2fd6">1 : N</text>
+        <text x="96" y="154" font-size="9" fill="#5d5a6b">publicaciones / autor</text>
+
+        <path d="M444,108 L530,178" fill="none" stroke="#6b2fd6" stroke-width="1.8" marker-start="url(#am)" marker-end="url(#am)"/>
+        <text x="520" y="132" font-size="10" font-weight="700" fill="#6b2fd6">1 : N</text>
+        <text x="500" y="146" font-size="9" fill="#5d5a6b">comentarios / publicacion</text>
+
+        <path d="M466,250 L214,250" fill="none" stroke="#6b2fd6" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#am)"/>
+        <text x="340" y="242" text-anchor="middle" font-size="10" font-weight="700" fill="#6b2fd6">N : 1 · autor</text>
+        <text x="340" y="268" text-anchor="middle" font-size="9" fill="#5d5a6b">cada comentario tiene un autor</text>
+      </svg>
+    </div>
+    <figcaption><b>Figura 2.</b> Tipos del esquema y sus relaciones. En morado, los campos que conectan un tipo con otro: cada uno tiene su propio resolver, y eso permite recorrer el grafo en cualquier dirección dentro de una misma consulta.</figcaption>
+  </figure>
+
+  <h3><span class="n">3.3</span>Operaciones disponibles</h3>
+  <table>
+    <thead><tr><th style="width:15%">Tipo</th><th style="width:43%">Operación</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td>Query</td><td class="mono">usuarios</td><td>Lista todos los usuarios.</td></tr>
+      <tr><td>Query</td><td class="mono">usuario(id)</td><td>Un usuario por id, o <code>null</code> si no existe.</td></tr>
+      <tr><td>Query</td><td class="mono">publicaciones</td><td>Lista todas las publicaciones.</td></tr>
+      <tr><td>Query</td><td class="mono">publicacion(id)</td><td>Una publicación por id, o <code>null</code> si no existe.</td></tr>
+      <tr><td>Mutation</td><td class="mono">marcarFavorita(id)</td><td>Marca una publicación como favorita y la devuelve.</td></tr>
+      <tr><td>Mutation</td><td class="mono">crearPublicacion(autorId, titulo, contenido)</td><td>Crea una publicación; da error si el autor no existe.</td></tr>
+      <tr><td>Mutation</td><td class="mono">comentar(publicacionId, autorId, texto)</td><td>Agrega un comentario; valida que existan la publicación y el autor.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="flow">
+  <h3><span class="n">3.4</span>Cómo se resuelve una consulta anidada</h3>
+  <p>Esta consulta recorre el grafo <strong>Usuario → Publicación → Comentario → Autor</strong> en un solo viaje. Los resolvers se ejecutan de arriba hacia abajo y el resultado de cada uno es la entrada del siguiente. Los campos escalares (<code>nombre</code>, <code>titulo</code>) se leen directamente del objeto: solo las <strong>relaciones</strong> necesitan un resolver propio.</p>
+
+  <div class="two-col">
+    <div>
+      <div class="code-label">Consulta · lo que pide el cliente</div>
+<pre><span class="kw">query</span> {
+  <span class="ty">usuario</span>(id: <span class="s">"1"</span>) {
+    nombre
+    <span class="ty">publicaciones</span> {
+      titulo
+      <span class="ty">comentarios</span> {
+        texto
+        <span class="ty">autor</span> { nombre }
+      }
+    }
+  }
+}</pre>
+    </div>
+    <div>
+      <div class="code-label">Respuesta · misma forma, nada de más</div>
+<pre>{ <span class="s">"data"</span>: { <span class="s">"usuario"</span>: {
+  <span class="s">"nombre"</span>: <span class="s">"Ana"</span>,
+  <span class="s">"publicaciones"</span>: [
+    { <span class="s">"titulo"</span>: <span class="s">"Salteña paceña"</span>,
+      <span class="s">"comentarios"</span>: [
+        { <span class="s">"texto"</span>: <span class="s">"¡Se ve buenísima!"</span>,
+          <span class="s">"autor"</span>: { <span class="s">"nombre"</span>: <span class="s">"Luis"</span> } },
+        { <span class="s">"texto"</span>: <span class="s">"La probé el domingo"</span>,
+          <span class="s">"autor"</span>: { <span class="s">"nombre"</span>: <span class="s">"María"</span> } }
+      ] },
+    { <span class="s">"titulo"</span>: <span class="s">"Sopa de maní"</span>,
+      <span class="s">"comentarios"</span>: [] } ] } } }</pre>
+    </div>
+  </div>
+
+  <div class="code-label">Orden de ejecución de los resolvers</div>
+  <div class="chain">
+    <div class="st"><i>1</i><b>Query<wbr>.usuario</b><span>Busca el usuario con id "1" en <code>data.ts</code> → Ana.</span></div>
+    <div class="st"><i>2</i><b>Usuario<wbr>.publicaciones</b><span>Filtra las publicaciones cuyo autor es Ana → 2.</span></div>
+    <div class="st"><i>3</i><b>Publicacion<wbr>.comentarios</b><span>Se ejecuta una vez por cada publicación.</span></div>
+    <div class="st"><i>4</i><b>Comentario<wbr>.autor</b><span>Resuelve el usuario que escribió cada comentario.</span></div>
+    <div class="st"><i>5</i><b>Respuesta JSON</b><span>Yoga arma el resultado con la forma exacta de la consulta.</span></div>
+  </div>
+
+</section>
+
+<!-- ================= 4. CÓMO LEVANTAR ================= -->
+<section>
+  <h2><span class="num">04</span> Cómo levantar el proyecto</h2>
+  <p class="lead">Del repositorio a GraphiQL en menos de un minuto.</p>
+
+  <h3><span class="n">4.1</span>Requisitos previos</h3>
+  <table>
+    <thead><tr><th style="width:24%">Herramienta</th><th style="width:22%">Versión</th><th>Cómo verificar / instalar</th></tr></thead>
+    <tbody>
+      <tr><td>Node.js</td><td>22.15 o superior (recomendado 24)</td><td><code>node -v</code> · descarga en nodejs.org o con <code>nvm install 24</code></td></tr>
+      <tr><td>pnpm</td><td>11.x</td><td><code>pnpm -v</code> · instalar con <code>npm install -g pnpm</code></td></tr>
+      <tr><td>Navegador</td><td>Cualquiera moderno</td><td>Para usar GraphiQL</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="n">4.2</span>Pasos</h3>
+  <ol class="steps">
+    <li><b>Entrar a la carpeta del proyecto</b>
+<pre>cd sesion-08/comunicacion/graphql</pre></li>
+    <li><b>Instalar dependencias</b><span>pnpm lee <code>pnpm-workspace.yaml</code>, que ya autoriza el script de instalación de <code>esbuild</code> (lo usa <code>tsx</code>).</span>
+<pre>pnpm install</pre></li>
+    <li><b>Levantar el servidor en modo desarrollo</b><span>Se reinicia solo cada vez que guardas un archivo de <code>src/</code>.</span>
+<pre>pnpm dev
+<span class="c"># 🚀 GraphQL listo en http://localhost:4000/graphql</span></pre></li>
+    <li><b>Abrir GraphiQL</b><span>Entra a <code>http://localhost:4000/graphql</code>. Viene cargada una consulta de ejemplo: presiona ▶ para ejecutarla.</span></li>
+  </ol>
+
+  <h3><span class="n">4.3</span>Scripts disponibles</h3>
+  <table>
+    <thead><tr><th style="width:26%">Comando</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">pnpm dev</td><td>Inicia el servidor con recarga automática (<code>tsx watch</code>).</td></tr>
+      <tr><td class="mono">pnpm start</td><td>Inicia el servidor una sola vez, sin recarga.</td></tr>
+      <tr><td class="mono">pnpm typecheck</td><td>Revisa los tipos de TypeScript sin generar archivos.</td></tr>
+      <tr><td class="mono">PORT=4001 pnpm dev</td><td>Usa otro puerto si el 4000 está ocupado.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="flow">
+  <h3><span class="n">4.4</span>Operaciones para probar en GraphiQL</h3>
+  <div class="grid-2">
+    <div class="avoid">
+      <div class="code-label">Leer · todas las publicaciones con su autor</div>
+<pre><span class="kw">query</span> {
+  <span class="ty">publicaciones</span> {
+    id
+    titulo
+    favorita
+    <span class="ty">autor</span> { nombre }
+  }
+}</pre>
+    </div>
+    <div class="avoid">
+      <div class="code-label">Cambiar · marcar como favorita</div>
+<pre><span class="kw">mutation</span> {
+  <span class="ty">marcarFavorita</span>(id: <span class="s">"12"</span>) {
+    titulo
+    favorita
+  }
+}</pre>
+    </div>
+    <div class="avoid">
+      <div class="code-label">Crear · nueva publicación</div>
+<pre><span class="kw">mutation</span> {
+  <span class="ty">crearPublicacion</span>(
+    autorId: <span class="s">"3"</span>
+    titulo: <span class="s">"Api de queso"</span>
+    contenido: <span class="s">"Con buñuelos"</span>
+  ) { id titulo <span class="ty">autor</span> { nombre } }
+}</pre>
+    </div>
+    <div class="avoid">
+      <div class="code-label">Crear · comentar una publicación</div>
+<pre><span class="kw">mutation</span> {
+  <span class="ty">comentar</span>(
+    publicacionId: <span class="s">"12"</span>
+    autorId: <span class="s">"3"</span>
+    texto: <span class="s">"¡Me encantó!"</span>
+  ) { id texto <span class="ty">autor</span> { nombre } }
+}</pre>
+    </div>
+  </div>
+
+  <div class="avoid">
+    <div class="code-label">Desde la terminal · la misma API con curl</div>
+<pre>curl -X POST http://localhost:4000/graphql \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"query":"{ usuario(id: \"1\") { nombre publicaciones { titulo } } }"}'</span></pre>
+  </div>
+
+  <h3><span class="n">4.5</span>Problemas frecuentes</h3>
+  <table>
+    <thead><tr><th style="width:32%">Síntoma</th><th>Solución</th></tr></thead>
+    <tbody>
+      <tr><td><code>EADDRINUSE</code>: puerto 4000 en uso</td><td>Cierra el proceso que lo usa o levanta en otro puerto: <code>PORT=4001 pnpm dev</code>.</td></tr>
+      <tr><td><code>pnpm: command not found</code></td><td>Instala pnpm con <code>npm install -g pnpm</code> y abre una terminal nueva.</td></tr>
+      <tr><td>Aviso «Ignored build scripts: esbuild»</td><td>Ejecuta <code>pnpm approve-builds esbuild</code>, o revisa que <code>pnpm-workspace.yaml</code> tenga <code>allowBuilds: esbuild: true</code>.</td></tr>
+      <tr><td>Error de versión de Node al instalar o iniciar</td><td>Actualiza Node.js a 22.15 o superior: <code>nvm install 24 &amp;&amp; nvm use 24</code>.</td></tr>
+      <tr><td>Los cambios hechos con mutaciones desaparecen</td><td>Es lo esperado: los datos viven en memoria y se reinician con el servidor. Para conservarlos habría que agregar una base de datos.</td></tr>
+    </tbody>
+  </table>
+
+</section>
+
+</body>
+</html>
