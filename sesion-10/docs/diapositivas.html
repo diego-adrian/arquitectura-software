@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sesión 10 · Seguridad y resiliencia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Diapositivas de la sesión. Lienzo fijo de 1600×900 que se escala a la ventana; mismos tokens que guias/assets/guia.css. */
+:root{
+  --bg:#F2F4F6; --surface:#FFFFFF; --sunk:#E8ECF0; --ink:#14202B; --muted:#56636F; --line:#D5DCE3;
+  --a:#0E6A86; --a-soft:#DCEEF4; --b:#A84D1A; --b-soft:#F6E7DD;
+  --ok:#2A7A4B; --ok-soft:#DFF1E6; --warn:#9A6A12; --warn-soft:#F7EDD6; --bad:#BC322B; --bad-soft:#F8E0DE;
+  --stage:#DDE3E9;
+  --f-body:sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --sunk:#1D2832; --ink:#E4EBF1; --muted:#97A5B2; --line:#2A3743;
+  --a:#55B8D8; --a-soft:#13303B; --b:#E58A55; --b-soft:#3A2518;
+  --ok:#5DC28C; --ok-soft:#163324; --warn:#E2AE4E; --warn-soft:#352915; --bad:#F06C64; --bad-soft:#3B1C1A;
+  --stage:#080C10; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-weight:300;overflow:hidden}
+b,strong{font-weight:500}
+code{font-family:var(--f-mono);font-size:.84em;background:var(--sunk);padding:.08em .32em;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+
+.deck{position:fixed;inset:0}
+.slide{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  transform:scale(var(--s,1));background:var(--bg);display:none;flex-direction:column;
+  padding:44px 72px 34px;gap:22px;overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.18)}
+.slide.activa{display:flex}
+
+/* barra superior y pie */
+.barra{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:15px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.barra .marca{display:flex;gap:14px;align-items:center}
+.barra .punto{width:10px;height:10px;border-radius:50%;background:var(--a)}
+.pie{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:30px;
+  border-top:1px solid var(--line);padding-top:16px;font-size:20px;color:var(--muted)}
+.pie .idea{color:var(--ink);font-weight:400}
+.pie .idea::before{content:"→ ";color:var(--a);font-family:var(--f-mono)}
+.pie .num{font-family:var(--f-mono);font-size:15px;white-space:nowrap}
+.pie .sello{color:var(--a);letter-spacing:.08em;margin-right:18px;padding-right:18px;border-right:1px solid var(--line)}
+
+/* portada */
+.portada{justify-content:flex-start}
+.portada .cuerpo{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:64px;align-items:center}
+.portada h1{font-size:88px;line-height:1.02;font-weight:700;margin:14px 0 26px;letter-spacing:-.015em;text-wrap:balance}
+.portada .lede{font-size:28px;line-height:1.45;color:var(--muted);max-width:30ch}
+.portada .ses{font-family:var(--f-mono);font-size:20px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px 34px;display:flex;flex-direction:column;gap:6px}
+.agenda h2{font-family:var(--f-mono);font-size:15px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.agenda .item{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+.agenda .item:first-of-type{border-top:0}
+.agenda .n{font-family:var(--f-mono);font-size:22px;color:var(--a)}
+.agenda .t{font-size:27px;font-weight:600;line-height:1.2}
+.agenda .s{display:block;font-size:18px;font-weight:300;color:var(--muted);margin-top:2px}
+.ficha{display:flex;gap:0;margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-width:820px}
+.ficha div{flex:1;padding:14px 18px;border-left:1px solid var(--line)}
+.ficha div:first-child{border-left:0}
+.ficha dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ficha dd{margin:4px 0 0;font-size:20px;font-weight:400}
+
+/* concepto: los tamaños de texto se multiplican por --k, que el script baja si el contenido no cabe */
+.slide{--k:1}
+.titular{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.titular h1{font-size:calc(68px*var(--k));font-weight:700;line-height:1;margin:0;letter-spacing:-.015em}
+.titular .exp{font-size:calc(26px*var(--k));color:var(--muted);margin-top:10px}
+.titular .exp b{color:var(--ink)}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.chip{font-family:var(--f-mono);font-size:15px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.chip.tipo{background:var(--a-soft);color:var(--a);border-color:transparent;text-transform:uppercase;letter-spacing:.08em}
+.chip.origen{font-size:17px}
+
+.cuerpo{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.cuerpo.solo{grid-template-columns:1fr}
+.col{display:flex;flex-direction:column;gap:16px}
+.defin{margin:0;font-size:calc(28px*var(--k));line-height:1.4;font-weight:300}
+.defin b{font-weight:500}
+.cita{margin:0;border-left:4px solid var(--a);padding:2px 0 2px 22px;font-size:calc(21px*var(--k));line-height:1.45;font-style:italic}
+.cita footer{font-style:normal;font-family:var(--f-mono);font-size:calc(14px*var(--k));color:var(--muted);margin-top:8px;letter-spacing:.03em}
+
+.piezas{display:grid;gap:8px}
+.pieza{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:calc(18.5px*var(--k));line-height:1.32}
+.pieza .k{font-family:var(--f-mono);font-size:1.25em;font-weight:500;color:var(--a);margin-right:8px}
+.pieza .h{font-weight:500}
+.pieza .x{display:block;color:var(--muted);margin-top:2px}
+
+.datos{display:grid;gap:12px;margin:0}
+.dato{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 16px;font-size:calc(18.5px*var(--k));line-height:1.42}
+.dato dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--a);margin-bottom:6px}
+.dato dd{margin:0}
+.dato.no{border-top-color:var(--b)}
+.dato.no dt{color:var(--b)}
+
+.cupo{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;background:var(--a-soft);border-radius:12px;padding:14px 22px;font-size:calc(19.5px*var(--k));line-height:1.45}
+.cupo .et{font-family:var(--f-mono);font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--a);padding-top:5px;white-space:nowrap}
+
+/* diapositivas libres (diapositivas-cupo.html): diagramas SVG que heredan los tokens, paneles, tablas y código */
+.lienzo{flex:1;min-height:0;display:grid;gap:28px}
+.lienzo svg{width:100%;height:100%;display:block;overflow:visible}
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:19px;font-weight:400}
+.dg .tt{font-size:22px;font-weight:600}
+.dg .tg{font-size:30px;font-weight:700}
+.dg .tm{fill:var(--muted);font-size:15.5px;font-weight:300}
+.dg .tc{font-family:var(--f-mono);font-size:14px;fill:var(--muted)}
+.dg .tc.a{fill:var(--a)}
+.dg .tc.b{fill:var(--b)}
+.dg .caja{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dg .acento{fill:var(--a-soft);stroke:var(--a);stroke-width:2}
+.dg .ext{fill:var(--sunk);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:6 5}
+.dg .naranja{fill:var(--b-soft);stroke:var(--b);stroke-width:1.5}
+.dg .ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:2}
+.dg .linea{stroke:var(--muted);stroke-width:1.6;fill:none}
+.dg .flecha{stroke:var(--muted);stroke-width:1.8;fill:none}
+.dg .flecha.a{stroke:var(--a)}
+.dg .flecha.b{stroke:var(--b)}
+.dg .punta{fill:var(--muted)} .dg .punta.a{fill:var(--a)} .dg .punta.b{fill:var(--b)}
+.dg .barra-dato{fill:var(--a)}
+.dg .barra-dato:hover{opacity:.8}
+.dg .eje{stroke:var(--line);stroke-width:1.5}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-size:calc(17px*var(--k));line-height:1.42}
+.panel h3,.lienzo h3{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.09em;text-transform:uppercase;color:var(--a);margin:0}
+.panel p{margin:0}
+.filas{display:flex;flex-direction:column}
+.fila{display:grid;grid-template-columns:var(--cols,1fr 2fr);gap:14px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.fila:first-child{border-top:0}
+.fila .m{color:var(--muted)}
+.fila>code{justify-self:start}
+.pasos{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.paso{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--k));line-height:1.38}
+.paso .n{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.08em;text-transform:uppercase}
+.paso .h{font-size:calc(19px*var(--k));font-weight:600}
+.paso code{font-size:.78em}
+.reglas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.regla{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:calc(16.5px*var(--k));line-height:1.38;display:flex;flex-direction:column;gap:4px}
+.regla .h{font-weight:600;font-size:calc(19px*var(--k))}
+.regla .c{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.cod{background:#14202B;color:#E4EBF1;border-radius:12px;padding:18px 22px;font-family:var(--f-mono);font-size:calc(15px*var(--k));line-height:1.6;margin:0;white-space:pre}
+.cod .c{color:#7F8E9B}
+.cod .k{color:#7CC4DD}
+.metodo{font-family:var(--f-mono);font-size:13px;padding:2px 8px;border-radius:6px;background:var(--a-soft);color:var(--a)}
+.metodo.post{background:var(--b-soft);color:var(--b)}
+.metodo.del{background:var(--bad-soft);color:var(--bad)}
+
+/* presentaciones de clase (claseNN.py): separadores de parte, tablas, listas y tarjetas */
+.separador .cuerpo-sep{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px}
+.separador .parte{font-family:var(--f-mono);font-size:22px;color:var(--a);letter-spacing:.1em;text-transform:uppercase}
+.separador h1{font-size:104px;line-height:1;font-weight:700;margin:0;letter-spacing:-.02em}
+.separador .lede{font-size:30px;line-height:1.45;color:var(--muted);margin:0;max-width:44ch}
+.separador .temas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.separador .chip{font-size:17px;padding:8px 16px}
+.tabla{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;font-size:calc(17px*var(--k));line-height:1.4}
+.tabla th{font-family:var(--f-mono);font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:11px 16px;background:var(--sunk)}
+.tabla td{padding:calc(10px*var(--k)) 16px;border-top:1px solid var(--line);vertical-align:top}
+.tabla td:first-child{font-weight:500}
+.tabla .k{font-family:var(--f-mono);font-size:1.2em;color:var(--a)}
+.tabla .m{color:var(--muted)}
+.estado{font-family:var(--f-mono);font-size:calc(14px*var(--k));padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.estado.si{background:var(--ok-soft);color:var(--ok)}
+.estado.no{background:var(--bad-soft);color:var(--bad)}
+.estado.pend{background:var(--warn-soft);color:var(--warn)}
+.lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(10px*var(--k))}
+.lista li{padding-left:30px;position:relative}
+.lista li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-family:var(--f-mono);font-weight:500}
+.lista.no li::before{content:"✕";color:var(--bad)}
+.lista.num{counter-reset:n}
+.lista.num li{padding-left:40px}
+.lista.num li::before{counter-increment:n;content:counter(n,decimal-leading-zero);color:var(--a)}
+.panel.suave{background:var(--a-soft);border-color:transparent}
+.panel.alerta{background:var(--b-soft);border-color:transparent}
+.panel.alerta h3{color:var(--b)}
+.panel .ticket{font-family:var(--f-mono);font-size:13px;color:var(--muted);letter-spacing:.06em}
+.panel .cita{font-size:calc(19px*var(--k))}
+.panel .grande{font-size:calc(22px*var(--k));line-height:1.4}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--a);border-radius:10px;
+  padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:calc(16px*var(--k));line-height:1.4}
+.tarjeta .h{font-size:calc(21px*var(--k));font-weight:600}
+.tarjeta .c{font-family:var(--f-mono);font-size:13px;color:var(--a);letter-spacing:.06em;text-transform:uppercase}
+.tarjeta .x{color:var(--muted)}
+.tarjeta.b{border-top-color:var(--b)} .tarjeta.b .c{color:var(--b)}
+.tarjeta.gris{border-top-color:var(--line)} .tarjeta.gris .c{color:var(--muted)}
+.flujo{display:flex;align-items:stretch;gap:0}
+.flujo .tarjeta{flex:1}
+.flujo .sig{display:flex;align-items:center;padding:0 10px;color:var(--a);font-family:var(--f-mono);font-size:24px}
+
+/* controles en pantalla */
+/* los controles aparecen al mover el mouse y se esconden solos, para no tapar la diapositiva */
+.ctrl{position:fixed;right:14px;bottom:12px;display:flex;gap:6px;opacity:0;transition:opacity .3s;z-index:5}
+.ctrl:hover,.ctrl:focus-within,body.mueve .ctrl{opacity:1}
+.ctrl button{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.progreso{position:fixed;left:0;bottom:0;height:3px;background:var(--a);transition:width .25s;z-index:4}
+
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible;background:var(--bg)}
+  .deck{position:static}
+  .slide{position:relative;left:auto;top:auto;margin:0;transform:none;display:flex;box-shadow:none;break-after:page}
+  .ctrl,.progreso{display:none}
+}
+
+/* sesión 2: puntos de valoración en la comparativa de estilos */
+.pts{font-family:var(--f-mono);color:var(--a);letter-spacing:2px;white-space:nowrap;font-size:1.05em}
+.pts i{font-style:normal;color:var(--line)}
+.tabla-pts td{white-space:nowrap}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Acuerdos de clase</span></header>
+<div class="titular">
+  <div><h1>Nuestro ritual de inicio</h1><div class="exp">Tres acuerdos que repetiremos <b>al comenzar cada sesión</b>, para que todo el grupo arranque al mismo tiempo y con la misma información.</div></div>
+  <div class="chips"><span class="chip tipo">Cada clase</span></div>
+</div>
+<div class="lienzo" style="grid-template-rows:1fr auto;gap:22px">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">01 · Inicio puntual</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">7:10</span>
+      <span class="h" style="font-size:28px">Comenzamos a las 7:10 en punto</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Los primeros minutos son de tolerancia para que todos los compañeros lleguen; a las 7:10 damos inicio a la clase.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">02 · Repositorio y LMS</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">LMS</span>
+      <span class="h" style="font-size:28px">Revisión del repositorio y el LMS</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Revisamos juntos el repositorio del curso y el LMS: actividades, lecturas y entregas de la sesión, para que todos lleguen preparados.</span>
+    </div>
+    <div class="tarjeta" style="padding:26px 28px;gap:14px">
+      <span class="c">03 · Asistencia</span>
+      <span class="mono" style="font-size:88px;line-height:1;color:var(--a);font-weight:500">✓</span>
+      <span class="h" style="font-size:28px">Llamar lista</span>
+      <span class="x" style="font-size:20px;line-height:1.45">Cerramos el inicio llamando lista, conforme a las disposiciones de la administración académica.</span>
+    </div>
+  </div>
+  <div class="panel suave"><p class="grande">Un mismo inicio en cada sesión nos permite <b>aprovechar mejor el tiempo</b> y asegura que nadie se pierda lo importante.</p></div>
+</div>
+<footer class="pie"><span class="idea">Puntualidad, repositorio y LMS, asistencia: así empieza cada clase.</span><span class="num"><span class="sello">iSAQB · SEI</span>1 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Repaso</span></header>
+<div class="titular">
+  <div><h1>Dónde quedamos</h1><div class="exp">La Sesión 9 hizo a Cupo correcto bajo carga. Hoy lo hacemos correcto <b>frente a quien no controla</b>.</div></div>
+  <div class="chips"><span class="chip tipo">Sesión 9</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:16px">
+    <div class="tarjeta"><span class="c">Reserva atómica</span><span class="h">Cero sobrecupo</span><span>100 estudiantes por 30 cupos: entran 30.</span></div>
+    <div class="tarjeta"><span class="c">Sin estado</span><span class="h">JWT firmado</span><span>Cualquier instancia verifica cualquier token.</span></div>
+    <div class="tarjeta"><span class="c">Caché</span><span class="h">Solo donde no daña</span><span>El catálogo, cada 60 s; el cupo, nunca.</span></div>
+    <div class="panel"><h3>La evidencia</h3>
+      <div class="filas" style="--cols:1fr auto">
+        <div class="fila"><span>Pruebas</span><b class="mono">105 → 111</b></div>
+        <div class="fila"><span>Problemas</span><b class="mono">9 → 7</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel alerta">
+    <h3>Cupo confía en todos y espera a todos · D12 y D13</h3>
+    <div class="filas" style="--cols:300px 1fr">
+      <div class="fila"><span>El monto</span><span>El servidor cobra <b>lo que manda el navegador</b>.</span></div>
+      <div class="fila"><code>GET /api/inscripciones/:id</code><span>Devuelve la inscripción <b>de cualquiera</b>.</span></div>
+      <div class="fila"><span>El reporte</span><span>Se esconde con un botón… <b>en el frontend</b>.</span></div>
+      <div class="fila"><code>usuarios.json</code><span><code>"password": "demo1234"</code>, en texto plano.</span></div>
+      <div class="fila"><span>El banco</span><span>Lento: espera sin límite. Caído: 500 y el estudiante <b>no se inscribe</b>.</span></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Seguridad y resiliencia tienen la misma raíz: no confiar en lo que no controlas.</span><span class="num"><span class="sello">iSAQB · SEI</span>2 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>Un día cualquiera en TokTik… con seis agujeros</h1><div class="exp">Cada uno es <b>un problema que Cupo tiene hoy</b>, y los vamos a cerrar en esta clase.</div></div>
+  <div class="chips"><span class="chip tipo">Un experimento mental</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:20px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <h3>Seguridad · confía en quien no debe</h3>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+      <div class="tarjeta b" style="padding:16px 20px;gap:8px"><span class="c">01 · Las monedas</span><span class="h">1000 monedas por Bs 1</span><span class="x" style="font-size:calc(17px*var(--k))">La app manda el precio y el servidor <b style="color:var(--ink)">se lo cree</b>. Alguien cambia el número antes de pagar.</span><span class="mono" style="font-size:13px;color:var(--muted);margin-top:auto">En Cupo · el monto</span></div>
+      <div class="tarjeta b" style="padding:16px 20px;gap:8px"><span class="c">02 · Los borradores</span><span class="h">Ves los borradores de otro</span><span class="x" style="font-size:calc(17px*var(--k))">Cambias <code>/videos/123</code> por <code>/videos/124</code> y aparece <b style="color:var(--ink)">el video privado</b> de alguien más.</span><span class="mono" style="font-size:13px;color:var(--muted);margin-top:auto">En Cupo · GET /inscripciones/:id</span></div>
+      <div class="tarjeta b" style="padding:16px 20px;gap:8px"><span class="c">03 · La moderación</span><span class="h">Cualquiera borra videos</span><span class="x" style="font-size:calc(17px*var(--k))">El botón de moderar solo se esconde en la app. Llamando a la API directo, <b style="color:var(--ink)">funciona para todos</b>.</span><span class="mono" style="font-size:13px;color:var(--muted);margin-top:auto">En Cupo · el reporte</span></div>
+      <div class="tarjeta b" style="padding:16px 20px;gap:8px"><span class="c">04 · La filtración</span><span class="h">Se filtra la base y entran como tú</span><span class="x" style="font-size:calc(17px*var(--k))">Las contraseñas estaban en texto plano: quien tiene el archivo <b style="color:var(--ink)">entra a cualquier cuenta</b>.</span><span class="mono" style="font-size:13px;color:var(--muted);margin-top:auto">En Cupo · usuarios.json</span></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:stretch">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>Resiliencia · espera a quien no controla</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1">
+        <div class="tarjeta b" style="padding:16px 20px;gap:8px"><span class="c">05 · El banco lento</span><span class="h">La compra gira sin fin</span><span class="x" style="font-size:calc(17px*var(--k))">El banco tarda dos minutos y la app <b style="color:var(--ink)">espera los dos minutos</b>, sin decirte nada.</span><span class="mono" style="font-size:13px;color:var(--muted);margin-top:auto">En Cupo · sin timeout</span></div>
+        <div class="tarjeta b" style="padding:16px 20px;gap:8px"><span class="c">06 · El banco caído</span><span class="h">El banco cae y TokTik también</span><span class="x" style="font-size:calc(17px*var(--k))">«Algo salió mal», y nada más. <b style="color:var(--ink)">Una falla ajena</b> se vuelve tuya.</span><span class="mono" style="font-size:13px;color:var(--muted);margin-top:auto">En Cupo · 500 genérico</span></div>
+      </div>
+    </div>
+    <div class="panel suave" style="justify-content:center"><h3>La pregunta de hoy</h3><p class="grande">¿Qué decide <b>el servidor</b>, y cuánto está dispuesto a <b>esperar</b>?</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">En TokTik o en Cupo: la app es de cualquiera, y el banco no es tuyo.</span><span class="num"><span class="sello">iSAQB · SEI</span>3 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Para empezar</span></header>
+<div class="titular">
+  <div><h1>Bs 1 por 13 créditos</h1><div class="exp">Un estudiante abre las herramientas del navegador y <b>cambia un número</b></div></div>
+  <div class="chips"><span class="chip tipo">Evidencia real</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado no" style="align-self:flex-start">POST /api/inscripciones · resumido</span>
+<pre class="cod" style="font-size:calc(18px*var(--k))"><span class="c">// lo que manda el navegador</span>
+{
+  <span class="k">"paralelos"</span>: [<span class="k">"SIS-111-A"</span>, <span class="k">"MAT-101-B"</span>, …],
+  <span class="k">"monto"</span>: <span style="color:#F59A93">1</span>
+}
+
+<span class="c">// lo que responde Cupo</span>
+{ …, <span class="k">"creditos"</span>: 13, <span class="k">"monto"</span>: <span style="color:#F59A93">1</span> }</pre>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel alerta"><h3>Lo que pasó</h3><p class="grande">El servidor <b>cobró Bs 1</b> por una inscripción de 13 créditos porque <b>creyó al navegador</b>. Y si el banco tarda 8 segundos, la inscripción espera los 8.</p></div>
+    <div class="panel suave"><h3>La regla de hoy</h3><p class="grande">Lo que manda el navegador es <b>una sugerencia, no una orden</b>. Y un sistema ajeno <b>nunca</b> debe tumbarte.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El navegador es de cualquiera; el servidor decide.</span><span class="num"><span class="sello">iSAQB · SEI</span>4 / 18</span></footer>
+</section>
+
+<section class="slide portada">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Unidad 4 · Atributos de calidad en profundidad</span></header>
+<div class="cuerpo">
+  <div>
+    <div class="ses">Arquitectura de Software · Sesión 10</div>
+    <h1>Seguridad y resiliencia</h1>
+    <p class="lede">El servidor decide, y un sistema ajeno nunca te tumba. Hoy cerramos las fronteras de confianza de Cupo y contenemos las fallas del banco.</p>
+    <dl class="ficha"><div><dt>Duración</dt><dd>3 horas</dd></div><div><dt>Caso de estudio</dt><dd>Cupo · NestJS</dd></div><div><dt>Lectura</dt><dd>Kleppmann · DDIA 1 y 8</dd></div></dl>
+  </div>
+  <nav class="agenda"><h2>4 partes de la clase</h2><div class="item"><span class="n">01</span><span class="t">Fronteras de confianza<span class="s">Dónde se revisa cada cosa, y STRIDE para buscar amenazas</span></span></div><div class="item"><span class="n">02</span><span class="t">Cuatro arreglos de seguridad<span class="s">Monto, dueño, rol y contraseñas</span></span></div><div class="item"><span class="n">03</span><span class="t">Resiliencia<span class="s">Timeout, reintento, disyuntor y compartimento</span></span></div><div class="item"><span class="n">04</span><span class="t">Resultados y cierre<span class="s">STRIDE escrito, ADR-0007 y lo que se midió</span></span></div></nav>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>5 / 18</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 01</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 01</div>
+  <h1>Fronteras de confianza</h1>
+  <p class="lede">Security by design: decidir en la arquitectura dónde se revisa cada cosa, y buscar las amenazas con método.</p>
+  <div class="temas"><span class="chip">Frontera de confianza</span><span class="chip">STRIDE</span><span class="chip">Las amenazas de Cupo</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>6 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 01 · Fronteras de confianza</span></header>
+<div class="titular">
+  <div><h1>Frontera de confianza</h1><div class="exp"><b>Trust boundary</b> · donde un dato pasa de alguien que no controlas a algo que sí</div></div>
+  <div class="chips"><span class="chip tipo">Concepto</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <svg class="dg" viewBox="0 0 1460 240" style="width:100%;height:220px" role="img" aria-label="Navegador no confiable, Cupo que decide y sistemas externos no controlados">
+    <defs><marker id="m10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta b" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <rect x="0" y="40" width="300" height="150" rx="14" class="ext"/><text x="150" y="100" text-anchor="middle" class="tt">Navegador</text><text x="150" y="132" text-anchor="middle" class="tc b">NO CONFIABLE</text><text x="150" y="156" text-anchor="middle" class="tc">de cualquiera</text>
+    <path d="M300,115 L572,115" class="flecha b" marker-end="url(#m10a)"/><text x="436" y="100" text-anchor="middle" class="tc">token · rol · monto</text>
+    <path d="M436,132 L436,236" class="linea" style="stroke-dasharray:8 6;stroke:var(--b)"/><text x="448" y="226" class="tc b">frontera</text>
+    <rect x="580" y="30" width="300" height="170" rx="14" class="acento"/><text x="730" y="100" text-anchor="middle" class="tg">Cupo</text><text x="730" y="134" text-anchor="middle" class="tc a">DECIDE · verifica todo</text>
+    <path d="M880,115 L1152,115" class="flecha b" marker-end="url(#m10a)"/><text x="1016" y="100" text-anchor="middle" class="tc">timeout · disyuntor</text>
+    <path d="M1016,132 L1016,236" class="linea" style="stroke-dasharray:8 6;stroke:var(--b)"/><text x="1028" y="226" class="tc b">frontera</text>
+    <rect x="1160" y="40" width="300" height="150" rx="14" class="ext"/><text x="1310" y="100" text-anchor="middle" class="tt">Banco · Legado</text><text x="1310" y="132" text-anchor="middle" class="tc b">NO CONTROLADOS</text><text x="1310" y="156" text-anchor="middle" class="tc">pueden fallar</text>
+  </svg>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">
+    <div class="panel"><h3>Hacia adentro · seguridad</h3><p class="grande">Todo lo que cruza desde el navegador se <b>verifica en el servidor</b>: quién es, qué puede hacer y cuánto cuesta. Esconder un botón no es seguridad.</p></div>
+    <div class="panel"><h3>Hacia afuera · resiliencia</h3><p class="grande">Todo lo que se pide a un sistema ajeno tiene <b>límite de tiempo</b> y un plan si no contesta. Esperar sin límite no es confiar: es depender.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Cada flecha que cruza una frontera merece una pregunta: ¿y si miente o no contesta?</span><span class="num"><span class="sello">iSAQB · SEI</span>7 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 01 · Fronteras de confianza</span></header>
+<div class="titular">
+  <div><h1>STRIDE</h1><div class="exp">Seis preguntas para buscar amenazas con método · <b>Kohnfelder y Garg, Microsoft, 1999</b></div></div>
+  <div class="chips"><span class="chip tipo">Método</span></div>
+</div>
+<div class="lienzo"><div style="display:flex;flex-direction:column;gap:18px;align-content:start">
+  <table class="tabla"><thead><tr><th>amenaza</th><th>la pregunta</th><th>en Cupo</th><th>paso</th></tr></thead><tbody>
+    <tr><td><span class="k">S</span> poofing · suplantación</td><td>¿Alguien puede hacerse pasar por otro?</td><td>Contraseñas en texto plano.</td><td class="mono">4</td></tr>
+    <tr><td><span class="k">T</span> ampering · manipulación</td><td>¿Alguien puede alterar un dato?</td><td>El monto lo manda el navegador.</td><td class="mono">1</td></tr>
+    <tr><td><span class="k">R</span> epudiation · repudio</td><td>¿Alguien puede negar lo que hizo?</td><td>No hay auditoría.</td><td><span class="estado pend">pendiente</span></td></tr>
+    <tr><td><span class="k">I</span> nformation disclosure · fuga</td><td>¿Alguien ve lo que no debe?</td><td>Inscripciones ajenas, lo recaudado.</td><td class="mono">2 y 3</td></tr>
+    <tr><td><span class="k">D</span> enial of service · denegación</td><td>¿Algo puede dejar a Cupo sin responder?</td><td>Un banco lento cuelga todo.</td><td class="mono">5</td></tr>
+    <tr><td><span class="k">E</span> levation of privilege · elevación</td><td>¿Alguien puede hacer lo que su rol no permite?</td><td>El rol se revisa solo en el frontend.</td><td class="mono">3</td></tr>
+  </tbody></table>
+  <div class="cupo"><span class="et">Cómo se usa</span><span>Se recorre <b>cada flecha</b> que cruza una frontera y se hacen las seis preguntas. Lo que no se resuelve hoy se escribe con su riesgo en <code>docs/seguridad/stride.md</code>.</span></div>
+</div></div>
+<footer class="pie"><span class="idea">STRIDE convierte «¿es seguro?» en seis preguntas que se pueden responder.</span><span class="num"><span class="sello">iSAQB · SEI</span>8 / 18</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 02</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 02</div>
+  <h1>Cuatro arreglos de seguridad</h1>
+  <p class="lede">Uno por letra de STRIDE: el monto, el dueño de la inscripción, el rol y las contraseñas.</p>
+  <div class="temas"><span class="chip">Tampering</span><span class="chip">Information disclosure</span><span class="chip">Elevation of privilege</span><span class="chip">Spoofing</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>9 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 02 · Seguridad</span></header>
+<div class="titular">
+  <div><h1>El monto lo decide el servidor</h1><div class="exp"><b>Tampering</b> · el navegador pide una cotización; nunca dice cuánto se cobra</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="flujo">
+      <div class="tarjeta gris"><span class="c">antes</span><span class="h">El navegador calcula</span><span>…y el servidor <b>cree</b> ese monto.</span></div>
+      <span class="sig">→</span>
+      <div class="tarjeta"><span class="c">después</span><span class="h">El servidor calcula</span><span>…y el navegador lo <b>muestra</b>.</span></div>
+    </div>
+    <div class="panel"><h3>Lo nuevo</h3><p class="grande"><code>GET /api/inscripciones/cotizacion</code> devuelve el total para que el frontend lo muestre <b>sin calcularlo</b>.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><h3>Por qué ignorar y no rechazar</h3><p>Clientes viejos (la app móvil antigua) todavía mandan <code>monto</code>. Ignorarlo <b>no los rompe</b> y no deja ningún hueco: el valor no se usa.</p></div>
+    <div class="panel suave"><h3>DRY, por fin</h3><p>Desde la Sesión 1, <code>app.js</code> tenía su propia copia del arancel, y se equivocaba con los traspasos. Ahora el arancel existe <b>en un solo lugar del sistema completo</b>, frontend incluido. Diego ve el recargo antes de pagar.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Un dato que decide dinero nunca viene del lado que no controlas.</span><span class="num"><span class="sello">iSAQB · SEI</span>10 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 02 · Seguridad</span></header>
+<div class="titular">
+  <div><h1>Autenticado no es autorizado</h1><div class="exp"><b>Information disclosure</b> y <b>elevation of privilege</b>: saber quién es, y después qué puede hacer</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div class="panel" style="gap:14px"><h3>Paso 2 · cada inscripción, su dueño</h3>
+    <p class="grande">Tener un token no da derecho a ver <b>cualquier</b> inscripción. La regla vive en el caso de uso: <b>el dueño o la Dirección</b>.</p>
+    <table class="tabla"><thead><tr><th>quién pide</th><th>respuesta</th></tr></thead><tbody>
+      <tr><td>El dueño</td><td><span class="estado si">200</span></td></tr>
+      <tr><td>La Dirección</td><td><span class="estado si">200</span></td></tr>
+      <tr><td>Cualquier otro</td><td><span class="estado no">404</span></td></tr>
+    </tbody></table>
+    <p style="color:var(--muted)">404 y no 403: así no se confirma <b>ni que la inscripción existe</b>.</p></div>
+  <div class="panel" style="gap:14px"><h3>Paso 3 · el rol, en el servidor</h3>
+    <p class="grande">El frontend escondía el botón del reporte, pero la ruta respondía a cualquiera con token.</p>
+<pre class="cod"><span class="k">@UseGuards</span>(SesionGuard)     <span class="c">// clase: ¿quién es?</span>
+<span class="k">export class</span> ReportesController {
+  <span class="k">@Get</span>(<span class="k">'ocupacion'</span>)
+  <span class="k">@Roles</span>(<span class="k">'director'</span>)       <span class="c">// método: ¿qué puede?</span>
+  ocupacion() { … }
+}</pre>
+    <p><code>RolesGuard</code> lee la marca de <code>@Roles</code> y el rol del JWT. Primero se sabe quién es; después, qué puede hacer.</p></div>
+</div></div>
+<footer class="pie"><span class="idea">Esconder un botón no es seguridad: es decoración.</span><span class="num"><span class="sello">iSAQB · SEI</span>11 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 02 · Seguridad</span></header>
+<div class="titular">
+  <div><h1>Contraseñas con hash y sal</h1><div class="exp"><b>Spoofing</b> · quien lea <code>usuarios.json</code> no debería poder entrar como nadie</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <span class="estado no" style="align-self:flex-start">antes</span>
+<pre class="cod">{ <span class="k">"codigo"</span>: <span class="k">"2023-1001"</span>, <span class="k">"password"</span>: <span style="color:#F59A93">"demo1234"</span> }</pre>
+    <span class="estado si" style="align-self:flex-start;margin-top:8px">después</span>
+<pre class="cod">{ <span class="k">"codigo"</span>: <span class="k">"2023-1001"</span>,
+  <span class="k">"password"</span>: <span style="color:#8BD3A6">"scrypt$&lt;sal&gt;$&lt;hash&gt;"</span> }</pre>
+    <div class="panel suave"><p>La contraseña de prueba sigue siendo <code>demo1234</code>; los datos semilla ya traen los hashes.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <table class="tabla"><thead><tr><th>pieza</th><th>para qué</th></tr></thead><tbody>
+      <tr><td>Hash</td><td>No se guarda la contraseña: se guarda algo que no se puede revertir.</td></tr>
+      <tr><td>Sal</td><td>Dos personas con la misma contraseña tienen hashes distintos.</td></tr>
+      <tr><td><code>scrypt</code></td><td>Viene en Node y es <b>lento a propósito</b>: probar millones cuesta caro.</td></tr>
+    </tbody></table>
+    <div class="panel"><h3>El mismo mensaje para todo</h3><p>«Código o contraseña incorrectos», exista o no el código. Si el mensaje cambiara, alguien podría averiguar <b>qué códigos existen</b>.</p></div>
+    <div class="panel alerta"><h3>Lo que pagamos</h3><p>Cada login tarda unas decenas de milisegundos más.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Para seguridad no se inventa: se usa lo probado.</span><span class="num"><span class="sello">iSAQB · SEI</span>12 / 18</span></footer>
+</section>
+
+<section class="slide separador">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 03</span></header>
+<div class="cuerpo-sep">
+  <div class="parte">Parte 03</div>
+  <h1>Resiliencia</h1>
+  <p class="lede">Cuatro patrones para convivir con sistemas que fallan, y una decisión de negocio sobre qué hacer con el estudiante cuando el banco no contesta.</p>
+  <div class="temas"><span class="chip">Timeout</span><span class="chip">Reintento</span><span class="chip">Disyuntor</span><span class="chip">Compartimento</span><span class="chip">Idempotencia</span></div>
+</div>
+<footer class="pie"><span>Especialidad Full Stack · UCB</span><span class="num"><span class="sello">iSAQB · SEI</span>13 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 03 · Resiliencia</span></header>
+<div class="titular">
+  <div><h1>Cuatro patrones</h1><div class="exp">Popularizados por Michael Nygard en <b>Release It!</b> (2007)</div></div>
+  <div class="chips"><span class="chip tipo">Patrones</span></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:20px;align-content:start">
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+    <div class="tarjeta" style="gap:10px"><span class="c">Timeout</span><span class="h">Nunca esperar sin límite</span><span>Si el banco no contesta en <b>1 s</b>, se deja de esperar. Sin esto, cada petición colgada ocupa memoria y conexiones hasta que Cupo entero cae.</span></div>
+    <div class="tarjeta" style="gap:10px"><span class="c">Retry</span><span class="h">Reintentar, con cuidado</span><span>Una falla pasajera (503) merece otro intento, con espera creciente. Pero solo si es seguro: reintentar un cobro <b>puede cobrar dos veces</b>.</span></div>
+    <div class="tarjeta" style="gap:10px"><span class="c">Circuit breaker</span><span class="h">Disyuntor</span><span>Como el de la luz: tras <b>5 fallas seguidas</b> se abre y deja de llamar al banco <b>30 s</b>, fallando de inmediato.</span></div>
+    <div class="tarjeta" style="gap:10px"><span class="c">Bulkhead</span><span class="h">Compartimento</span><span>Como los de un barco: como máximo <b>20 cobros a la vez</b>. Si el banco se pone lento, se llena ese compartimento, no todo Cupo.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:22px">
+    <svg class="dg" viewBox="0 0 820 195" style="width:100%;height:190px" role="img" aria-label="Estados del disyuntor: cerrado, abierto y semiabierto">
+      <defs><marker id="m10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect x="0" y="50" width="200" height="70" rx="12" class="ok"/><text x="100" y="82" text-anchor="middle" class="tt" style="font-size:19px">Cerrado</text><text x="100" y="106" text-anchor="middle" class="tc">llama al banco</text>
+      <rect x="310" y="50" width="200" height="70" rx="12" class="naranja"/><text x="410" y="82" text-anchor="middle" class="tt" style="font-size:19px">Abierto</text><text x="410" y="106" text-anchor="middle" class="tc">falla de inmediato</text>
+      <rect x="620" y="50" width="200" height="70" rx="12" class="caja"/><text x="720" y="82" text-anchor="middle" class="tt" style="font-size:19px">Semiabierto</text><text x="720" y="106" text-anchor="middle" class="tc">una llamada de prueba</text>
+      <path d="M200,75 L302,75" class="flecha" marker-end="url(#m10b)"/><text x="251" y="64" text-anchor="middle" class="tc">5 fallas</text>
+      <path d="M510,75 L612,75" class="flecha" marker-end="url(#m10b)"/><text x="561" y="64" text-anchor="middle" class="tc">30 s</text>
+      <path d="M720,120 C720,165 100,165 100,128" class="flecha" marker-end="url(#m10b)"/><text x="410" y="190" text-anchor="middle" class="tc">si la prueba sale bien</text>
+    </svg>
+    <div class="panel alerta"><h3>La clave de idempotencia</h3><p>Viaja en cada cobro. Si el banco recibe la misma clave dos veces, <b>devuelve el mismo cobro</b> en lugar de cobrar otra vez. Es lo que hace seguro reintentar.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Un sistema ajeno va a fallar; la pregunta es cuánto de ti se lleva con él.</span><span class="num"><span class="sello">iSAQB · SEI</span>14 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 03 · Resiliencia</span></header>
+<div class="titular">
+  <div><h1>El banco que falla, por capas</h1><div class="exp">De afuera hacia adentro: cada capa contiene una falla y <b>la traduce</b> para la siguiente</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-content:start">
+  <table class="tabla"><thead><tr><th>capa</th><th>qué hace</th></tr></thead><tbody>
+    <tr><td><span class="m">Pagos</span><br><code>PasarelaQrClient</code></td><td>Timeout de 1 s y clave de idempotencia. Traduce las fallas a <code>PasarelaNoDisponible</code>, que dice si es <b>reintentable</b> (503 sí; timeout no).</td></tr>
+    <tr><td><span class="m">Pagos</span><br><code>PasarelaProtegida</code></td><td>Un <b>decorador</b> del mismo puerto: compartimento, reintento con espera creciente y disyuntor.</td></tr>
+    <tr><td><span class="m">Inscripción</span><br><code>CobrosConPagos</code></td><td>Adaptador que traduce el error de Pagos al lenguaje de Inscripción: <code>CobroNoDisponible</code>.</td></tr>
+    <tr><td><span class="m">Inscripción</span><br>el caso de uso</td><td>Si el cobro no está disponible, la reserva queda <code>PENDIENTE_PAGO</code> y responde <b>202</b>. <code>POST /:id/pago</code> paga después con la misma clave.</td></tr>
+  </tbody></table>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel suave"><h3>La decisión de negocio · ADR-0007</h3><p class="grande">Si el banco no responde, ¿rechazamos al estudiante? Perdería el cupo <b>por culpa del banco</b>. Decidimos reservar, responder 202 y que pague después.</p><p>Es exactamente el <code>PENDIENTE_PAGO</code> que previó el ADR-0003 en la Sesión 3.</p></div>
+    <div class="panel"><h3>Pruébalo</h3><p>Pon la pasarela en <code>fallaPorcentaje: 100</code> e inscríbete: tu cupo queda reservado. Vuelve a 0 y presiona <b>Pagar ahora</b> en «Mi inscripción».</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Cada capa habla su idioma, también cuando algo falla.</span><span class="num"><span class="sello">iSAQB · SEI</span>15 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 03 · Resiliencia</span></header>
+<div class="titular">
+  <div><h1>El cobro zombi</h1><div class="exp">Cupo deja de esperar a 1 s, pero <b>el banco sigue y sí cobra</b></div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px;min-height:0">
+  <svg class="dg" viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cupo pide un cobro, corta a 1 segundo; el banco cobra igual; al pagar después con la misma clave, el banco devuelve el mismo cobro">
+    <defs><marker id="m10c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker><marker id="m10d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="punta a" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <text x="150" y="24" text-anchor="middle" class="tc a">CUPO</text><text x="670" y="24" text-anchor="middle" class="tc b">BANCO</text>
+    <path d="M150,36 L150,396" class="linea"/><path d="M670,36 L670,396" class="linea"/>
+    <path d="M150,70 L662,70" class="flecha" marker-end="url(#m10c)"/><text x="410" y="60" text-anchor="middle" class="tc">cobrar · clave K</text>
+    <rect x="20" y="100" width="260" height="46" rx="8" class="naranja"/><text x="150" y="129" text-anchor="middle" style="font-size:16px">corta a 1 s · 202 pendiente</text>
+    <rect x="540" y="160" width="260" height="46" rx="8" class="naranja"/><text x="670" y="189" text-anchor="middle" style="font-size:16px">…sigue y cobra · cobro #1</text>
+    <path d="M150,250 L662,250" class="flecha" marker-end="url(#m10c)"/><text x="410" y="240" text-anchor="middle" class="tc">pagar después · misma clave K</text>
+    <path d="M670,310 L158,310" class="flecha a" marker-end="url(#m10d)"/><text x="410" y="300" text-anchor="middle" class="tc a">devuelve el mismo cobro #1</text>
+    <rect x="20" y="340" width="260" height="46" rx="8" class="ok"/><text x="150" y="369" text-anchor="middle" style="font-size:16px">PAGADA · un solo cobro</text>
+  </svg>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel alerta"><h3>Sin idempotencia</h3><p class="grande">Al pagar después, el banco haría <b>un segundo cobro</b>. El estudiante pagaría dos veces.</p></div>
+    <div class="panel suave"><h3>Con la clave</h3><p class="grande">El banco reconoce la clave y devuelve <b>el mismo cobro</b>. La prueba del cierre lo comprueba: un solo cobro en la pasarela.</p></div>
+    <div class="panel"><h3>Por qué el timeout no se reintenta</h3><p>Un 503 dice «no hice nada»: se puede repetir. Un timeout dice «no sé qué pasó»: el cobro <b>podría estar en curso</b>.</p></div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Reintentar sin idempotencia es arriesgarse a cobrar dos veces.</span><span class="num"><span class="sello">iSAQB · SEI</span>16 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 04 · Resultados</span></header>
+<div class="titular">
+  <div><h1>Los 6 pasos y lo que se midió</h1><div class="exp">Cuatro amenazas de STRIDE y una falla contenida</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-rows:auto auto;gap:22px;align-content:start">
+  <div class="pasos">
+    <div class="paso"><span class="n">Paso 1 · T</span><span class="h">Monto</span><span>Lo calcula el servidor; el frontend pide cotización.</span></div>
+    <div class="paso"><span class="n">Paso 2 · I</span><span class="h">Dueño</span><span>El dueño o la Dirección; a los demás, 404.</span></div>
+    <div class="paso"><span class="n">Paso 3 · E</span><span class="h">Rol</span><span><code>@Roles('director')</code> en el servidor.</span></div>
+    <div class="paso"><span class="n">Paso 4 · S</span><span class="h">Contraseñas</span><span>Hash <code>scrypt</code> con sal.</span></div>
+    <div class="paso"><span class="n">Paso 5 · D</span><span class="h">Resiliencia</span><span>Banco caído: 202 y se paga después.</span></div>
+    <div class="paso"><span class="n">Paso 6</span><span class="h">Cierre</span><span><code>stride.md</code>, ADR-0007 y pruebas.</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:24px">
+    <table class="tabla"><thead><tr><th>medida</th><th>inicio</th><th>solución</th></tr></thead><tbody>
+      <tr><td>¿El servidor usa el monto del navegador?</td><td class="mono" style="color:var(--bad)">sí</td><td class="mono" style="color:var(--ok);font-weight:500">no</td></tr>
+      <tr><td>Inscripción ajena</td><td class="mono" style="color:var(--bad)">visible</td><td class="mono" style="color:var(--ok);font-weight:500">404</td></tr>
+      <tr><td>¿Dónde se revisa el rol?</td><td class="mono" style="color:var(--bad)">frontend</td><td class="mono" style="color:var(--ok);font-weight:500">servidor</td></tr>
+      <tr><td>Contraseñas</td><td class="mono" style="color:var(--bad)">texto plano</td><td class="mono" style="color:var(--ok);font-weight:500">scrypt + sal</td></tr>
+      <tr><td>Banco caído</td><td class="mono" style="color:var(--bad)">500</td><td class="mono" style="color:var(--ok);font-weight:500">202 · cupo reservado</td></tr>
+      <tr><td>Cobros al pagar tras un timeout</td><td class="mono" style="color:var(--bad)">—</td><td class="mono" style="color:var(--ok);font-weight:500">1</td></tr>
+    </tbody></table>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="panel"><h3>La evidencia</h3>
+        <div class="filas" style="--cols:1fr auto">
+          <div class="fila"><span>Pruebas en total</span><b class="mono">111 → 115</b></div>
+          <div class="fila"><span>Pruebas de soluciones</span><b class="mono">59 → 69</b></div>
+          <div class="fila"><span>Problemas pendientes</span><b class="mono">7 → 1</b></div>
+        </div>
+      </div>
+      <div class="panel alerta"><h3>Escrito, no resuelto</h3><p>Repudio (sin auditoría), límite de intentos de login y reservas que vencen: en <code>stride.md</code>, con su riesgo.</p></div>
+    </div>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">Lo que no se resuelve hoy queda escrito con su riesgo, no olvidado.</span><span class="num"><span class="sello">iSAQB · SEI</span>17 / 18</span></footer>
+</section>
+
+<section class="slide">
+<header class="barra"><span class="marca"><span class="punto"></span>Sesión 10 · Seguridad y resiliencia</span><span>Parte 04 · Cierre</span></header>
+<div class="titular">
+  <div><h1>Cierre</h1><div class="exp">Lo que nos llevamos y lo que viene</div></div>
+</div>
+<div class="lienzo"><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-content:start">
+  <div class="panel">
+    <h3>Ideas clave</h3>
+    <ul class="lista num">
+      <li>Lo que manda el navegador es <b>una sugerencia</b>; el servidor decide.</li>
+      <li><b>STRIDE</b> recorre cada frontera con seis preguntas.</li>
+      <li><b>Autenticado</b> no es <b>autorizado</b>.</li>
+      <li>Nunca esperar sin <b>límite</b>; reintentar solo lo que es seguro.</li>
+      <li><b>Disyuntor y compartimento</b> contienen la falla.</li>
+      <li>La <b>idempotencia</b> evita el cobro doble.</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3>Próxima sesión</h3>
+    <p class="grande"><b>Que la arquitectura se entienda, y que se cumpla sola</b></p>
+    <p>Documentar con el modelo C4 como código y las vistas 4+1, y convertir las reglas de arquitectura en <b>fitness functions</b>.</p>
+    <p style="color:var(--muted)">Lecturas: Brown · C4; Ford, Parsons y Kua · <i>Building Evolutionary Architectures</i>.</p>
+  </div>
+</div></div>
+<footer class="pie"><span class="idea">El servidor decide, y un sistema ajeno nunca te tumba.</span><span class="num"><span class="sello">iSAQB · SEI</span>18 / 18</span></footer>
+</section>
+</main>
+<script>
+[].forEach.call(document.querySelectorAll('.pts'),function(e){var n=+e.getAttribute('data-n');e.innerHTML='●'.repeat(n)+'<i>'+'○'.repeat(5-n)+'</i>'});
+</script>
+<div class="progreso" id="progreso"></div>
+<nav class="ctrl" aria-label="Controles">
+  <button type="button" data-ir="-1" title="Anterior (←)">←</button>
+  <button type="button" data-ir="1" title="Siguiente (→)">→</button>
+  <button type="button" id="tema" title="Tema claro u oscuro (T)">tema</button>
+  <button type="button" id="pantalla" title="Pantalla completa (F)">⛶</button>
+</nav>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0, raiz=document.documentElement;
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function leer(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var t=leer('diapositivas-tema'); if(t) raiz.setAttribute('data-theme',t);
+  function escalar(){
+    var s=Math.min(innerWidth/1600, innerHeight/900);
+    raiz.style.setProperty('--s', s);
+  }
+  function mostrar(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('activa',k===i)});
+    document.getElementById('progreso').style.width=((i+1)/slides.length*100)+'%';
+    if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  }
+  function tema(){
+    var oscuro=raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var nuevo=oscuro?'light':'dark'; raiz.setAttribute('data-theme',nuevo); guardar('diapositivas-tema',nuevo);
+  }
+  function pantalla(){
+    if(document.fullscreenElement) document.exitFullscreen(); else if(raiz.requestFullscreen) raiz.requestFullscreen();
+  }
+  addEventListener('resize',escalar);
+  addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();mostrar(i+1)}
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();mostrar(i-1)}
+    else if(k==='Home') mostrar(0);
+    else if(k==='End') mostrar(slides.length-1);
+    else if(k==='t'||k==='T') tema();
+    else if(k==='f'||k==='F') pantalla();
+  });
+  var x0=null;
+  addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){
+    if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>40) mostrar(dx<0?i+1:i-1);
+  });
+  [].forEach.call(document.querySelectorAll('[data-ir]'),function(b){
+    b.addEventListener('click',function(){mostrar(i+Number(b.getAttribute('data-ir')))});
+  });
+  document.getElementById('tema').addEventListener('click',tema);
+  document.getElementById('pantalla').addEventListener('click',pantalla);
+  // Cada diapositiva empieza con el texto al 122 % y lo achica de a poco hasta que cabe en 900 px (mínimo 80 %).
+  // En las diapositivas libres también tiene que caber el lienzo, para no montarse sobre el pie.
+  function ajustar(){
+    slides.forEach(function(s){
+      s.style.display="flex"; var k=1.22;
+      s.style.setProperty('--k',k);
+      var l=s.querySelector('.lienzo');
+      while((s.scrollHeight>s.clientHeight+1 || (l && l.scrollHeight>l.clientHeight+1)) && k>0.8){k=Math.round((k-0.02)*100)/100; s.style.setProperty('--k',k)}
+      s.setAttribute('data-k',k); s.style.display='';
+    });
+  }
+  var oculto=null;
+  addEventListener('mousemove',function(){
+    document.body.classList.add('mueve'); clearTimeout(oculto);
+    oculto=setTimeout(function(){document.body.classList.remove('mueve')},1800);
+  });
+  escalar();
+  ajustar();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(ajustar);
+  mostrar((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body>
+</html>
