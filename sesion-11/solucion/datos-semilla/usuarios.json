@@ -1,0 +1,7 @@
+[
+  {"id": "E-1001", "codigo": "2023-1001", "nombre": "Ana Quispe", "correo": "ana.quispe@estudiantes.cupo.test", "rol": "estudiante", "tipo": "regular", "hashContrasena": "scrypt$a1f3c9e27b4d6058$be11fcbb3c8fd77885a4310d01c7309aad46d53e470c4454d956158ae8cda22b"},
+  {"id": "E-1002", "codigo": "2024-1002", "nombre": "Luis Mamani", "correo": "luis.mamani@estudiantes.cupo.test", "rol": "estudiante", "tipo": "becado", "hashContrasena": "scrypt$5c0e8b1f2a7d9364$0a6c0c11e78ac8c0c363d042fc0f6fea1f8bb842dd9d4dbec33aa578f191eac9"},
+  {"id": "E-1003", "codigo": "2022-1003", "nombre": "Carla Rojas", "correo": "carla.rojas@estudiantes.cupo.test", "rol": "estudiante", "tipo": "convenio", "hashContrasena": "scrypt$e7294b6c0d1a3f85$05e350cae3953d5d38dc1b0d42ef851d12a4db7d38440f2b4ae50a4e9b8090b6"},
+  {"id": "E-1004", "codigo": "2025-1004", "nombre": "Diego Flores", "correo": "diego.flores@estudiantes.cupo.test", "rol": "estudiante", "tipo": "traspaso", "hashContrasena": "scrypt$3b8d5f1e9c2a7064$051a6fd081a68cca5afc41871d50f1eb4f7ac9c35fff34d9b851211d053c9f52"},
+  {"id": "D-0001", "codigo": "DIR-SIS", "nombre": "Dirección de Carrera de Sistemas", "correo": "direccion.sistemas@cupo.test", "rol": "director", "tipo": null,"hashContrasena": "scrypt$9f4a2c6e1b8d0357$defdfb6b511c222f2b1f3905b2dedde041f3d180223aaaa935e2f20924b9549f"}
+]

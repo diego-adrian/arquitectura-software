@@ -1,0 +1,45 @@
+{
+  "consumidor": "app-movil",
+  "proveedor": "cupo",
+  "nota": "Lo escribe el equipo de la app móvil: dice qué usa de la API. Cupo lo verifica en cada build (test/consumidores).",
+  "interacciones": [
+    {
+      "descripcion": "la primera página de la oferta",
+      "estudiante": "2023-1001",
+      "peticion": { "metodo": "GET", "ruta": "/api/v2/oferta?pagina=1&tamano=5" },
+      "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+          "gestion": "texto",
+          "maxCreditos": "número",
+          "total": "número",
+          "pagina": 1,
+          "tamano": 5,
+          "paralelos": [
+            {
+              "id": "texto",
+              "sigla": "texto",
+              "materia": "texto",
+              "creditos": "número",
+              "docente": "texto",
+              "disponibles": "número",
+              "horarios": [{ "dia": "texto", "inicio": "texto", "fin": "texto" }]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "descripcion": "una página fuera de rango devuelve una lista vacía",
+      "estudiante": "2023-1001",
+      "peticion": { "metodo": "GET", "ruta": "/api/v2/oferta?pagina=99&tamano=5" },
+      "respuesta": { "estado": 200, "cuerpo": { "total": "número", "paralelos": [] } }
+    },
+    {
+      "descripcion": "un tamaño de página inválido se rechaza",
+      "estudiante": "2023-1001",
+      "peticion": { "metodo": "GET", "ruta": "/api/v2/oferta?pagina=1&tamano=0" },
+      "respuesta": { "estado": 400, "cuerpo": { "message": "texto" } }
+    }
+  ]
+}
